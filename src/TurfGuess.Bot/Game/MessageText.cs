@@ -590,20 +590,43 @@ public static class MessageText
     }
 
     /// <summary>
-    /// The message after the last reveal of a week: who won, then the final standings of every player
-    /// who scored that week as a table. Null when nobody scored that week.
+    /// The message after the last reveal of a week: who won, the highlights if any, then the final standings
+    /// of every player who scored that week as a table. Null when nobody scored that week.
     /// </summary>
-    public static string? WeekSummary(string weekStart, IReadOnlyList<StandingEntry> standings, IReadOnlyDictionary<ulong, string> names)
+    public static string? WeekSummary(string weekStart, IReadOnlyList<StandingEntry> standings, IReadOnlyDictionary<ulong, string> names,
+        IReadOnlyList<Highlight>? highlights = null)
     {
         var winners = Weekly.WeekWinners(standings);
         if (winners.Count == 0) return null;
         var top = winners[0];
         string mentions = string.Join(", ", winners.Select(x => $"<@{x.UserId}>"));
         string verb = winners.Count == 1 ? "wins" : "win";
+        string awards = highlights is { Count: > 0 }
+            ? "✨ **Highlights**\n" + string.Join("\n", highlights.Select(HighlightLine)) + "\n\n"
+            : "";
         string title = $"🏁 **Week {Weekly.WeekNumber(weekStart)} is over!**\n" +
                        $"🏆 {mentions} {verb} with {Plural(top.Points, "pt")} and {Plural(top.Wins, "win")}.\n\n" +
+                       awards +
                        "📊 **Final standings**";
         return StandingsTable(title, standings, winners, names, "-# * week winner · A new week starts now.");
+    }
+
+    /// <summary>"🥇 **Speedster** @player · fastest to vote".</summary>
+    private static string HighlightLine(Highlight highlight)
+    {
+        var (name, reason) = highlight.Award switch
+        {
+            Award.Speedster => ("Speedster", "fastest to vote"),
+            Award.Thinker => ("Thinker", "took the most time"),
+            Award.CalculatedGambler => ("Calculated Gambler", "bet the least"),
+            Award.Strategist => ("Strategist", $"checked {InfoButtonEmoji} the most"),
+            Award.Analyst => ("Analyst", "changed their mind the most"),
+            Award.RiskTaker => ("Risk Taker", "lost the most on bets"),
+            Award.Sniper => ("Sniper", "longest streak this week"),
+            Award.Expressive => ("Expressive", "reacted the most"),
+            _ => throw new ArgumentOutOfRangeException(nameof(highlight), highlight.Award, "Unknown award."),
+        };
+        return $"🥇 **{name}** {string.Join(" and ", highlight.UserIds.Select(id => $"<@{id}>"))} · {reason}";
     }
 
     /// <summary>

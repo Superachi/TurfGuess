@@ -49,6 +49,12 @@ public interface IRoundChannel
     /// </summary>
     Task<ulong> PostReminderAsync(RoundRecord round, int minutesLeft, int leftVotes, int rightVotes, (int Voters, int Correct)? previous, CancellationToken ct);
 
+    /// <summary>
+    /// How many reactions each person put on these messages: each emoji on each message counts once, bots
+    /// don't count. Messages that no longer exist are skipped. Throws when the messages can't be read.
+    /// </summary>
+    Task<IReadOnlyDictionary<ulong, int>> CountReactionsAsync(IReadOnlyList<BotMessage> messages, CancellationToken ct);
+
     /// <summary>Posts the summary of a finished week in the ranked channel (text only, nobody is pinged).</summary>
     Task PostWeekSummaryAsync(string text, CancellationToken ct);
 }

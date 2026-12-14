@@ -149,6 +149,38 @@ public sealed class DiscordRoundChannel(DiscordSocketClient client, BotOptions o
         return message.Id;
     }
 
+    public async Task<IReadOnlyDictionary<ulong, int>> CountReactionsAsync(IReadOnlyList<BotMessage> messages, CancellationToken ct)
+    {
+        var counts = new Dictionary<ulong, int>();
+        foreach (var group in messages.GroupBy(m => m.ChannelId))
+        {
+            var channel = await ChannelAsync(group.Key);
+            // Without this permission Discord can answer as if there is nothing there, so say what's wrong.
+            if (channel is SocketGuildChannel guildChannel && !guildChannel.Guild.CurrentUser.GetPermissions(guildChannel).ReadMessageHistory)
+                throw new InvalidOperationException($"The bot lacks Read Message History in channel {group.Key}.");
+
+            foreach (var id in group.Select(m => m.MessageId))
+            {
+                if (await channel.GetMessageAsync(id, options: Request(ct)) is not IUserMessage message) continue;
+                foreach (var (emote, reaction) in message.Reactions)
+                {
+                    var users = new HashSet<ulong>();
+                    if (reaction.NormalCount > 0) await AddAsync(message, emote, reaction.NormalCount, ReactionType.Normal);
+                    if (reaction.BurstCount > 0) await AddAsync(message, emote, reaction.BurstCount, ReactionType.Burst);
+                    foreach (var user in users)
+                        counts[user] = counts.GetValueOrDefault(user) + 1;
+
+                    async Task AddAsync(IUserMessage m, IEmote e, int count, ReactionType type)
+                    {
+                        await foreach (var page in m.GetReactionUsersAsync(e, count, Request(ct), type))
+                            users.UnionWith(page.Where(u => !u.IsBot).Select(u => u.Id));
+                    }
+                }
+            }
+        }
+        return counts;
+    }
+
     public async Task PostWeekSummaryAsync(string text, CancellationToken ct)
     {
         var channel = await ChannelAsync(settings.RankedChannelId());

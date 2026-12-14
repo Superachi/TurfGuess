@@ -138,7 +138,13 @@ public static partial class MessagePreview
         tableNames[ids[2]] = "TheLongestUsernameEverMade_xX"; // shows how long names are cut
 
         Section(sb, "7. Weekly summary (posted right after the last reveal of a week, no pings)");
-        sb.AppendLine(Show(MessageText.WeekSummary(lastWeekStart, standings, tableNames) ?? ""));
+        Highlight[] highlights =
+        [
+            new(Award.Speedster, [ids[1]]),
+            new(Award.Sniper, [ids[2], ids[3]]),
+            new(Award.RiskTaker, [ids[4]]),
+        ];
+        sb.AppendLine(Show(MessageText.WeekSummary(lastWeekStart, standings, tableNames, highlights) ?? ""));
         sb.AppendLine();
 
         // The same sample round, played as a regular battle: 15 minutes, not scored, no Bet button.

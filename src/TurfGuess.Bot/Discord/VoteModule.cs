@@ -39,6 +39,7 @@ public sealed class VoteModule(VoteService votes, RoundRepository repo, BotOptio
             return;
         }
 
+        votes.InfoChecked(roundId, Context.User.Id);
         long userId = (long)Context.User.Id;
         var vote = repo.GetVote(roundId, userId);
         await RespondAsync(MessageText.MyVoteInfo(round, vote?.ChoiceSide, repo.HasBet(roundId, userId), options.Generator.Difficulty), ephemeral: true);

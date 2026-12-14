@@ -178,6 +178,58 @@ public sealed class ScoreRepository(Database db)
             """, new { weekStart }).AsList();
     }
 
+    /// <summary>One row per voter per revealed round of the week, with what the highlights need.</summary>
+    public IReadOnlyList<WeekVote> WeekVotes(string weekStart)
+    {
+        using var c = db.Open();
+        return c.Query<(long UserId, long RoundId, long RevealAt, long Correct, long Bet, long Delta, long? Seconds)>("""
+            SELECT rr.user_id AS UserId, rr.round_id AS RoundId, r.reveal_at AS RevealAt,
+                   rr.correct AS Correct, rr.bet AS Bet, rr.delta AS Delta,
+                   v.first_voted_at - r.posted_at AS Seconds
+            FROM round_results rr
+            JOIN rounds r ON r.id = rr.round_id
+            LEFT JOIN votes v ON v.round_id = rr.round_id AND v.user_id = rr.user_id
+            WHERE rr.week_start = @weekStart AND r.reveal_message_id IS NOT NULL
+            ORDER BY r.reveal_at, r.id
+            """, new { weekStart })
+            .Select(x => new WeekVote((ulong)x.UserId, x.RoundId, DateTimeOffset.FromUnixTimeSeconds(x.RevealAt),
+                x.Correct != 0, x.Bet != 0, (int)x.Delta, x.Seconds))
+            .ToList();
+    }
+
+    /// <summary>Changes and info-button use per player, over the revealed rounds of the week.</summary>
+    public IReadOnlyList<WeekActivity> WeekActivities(string weekStart)
+    {
+        using var c = db.Open();
+        return c.Query<(long UserId, long Changes, long InfoRounds)>("""
+            SELECT user_id AS UserId, SUM(changes) AS Changes, SUM(info_checked) AS InfoRounds
+            FROM round_activity
+            WHERE round_id IN (SELECT rr.round_id FROM round_results rr JOIN rounds r ON r.id = rr.round_id
+                               WHERE rr.week_start = @weekStart AND r.reveal_message_id IS NOT NULL)
+            GROUP BY user_id
+            """, new { weekStart })
+            .Select(x => new WeekActivity((ulong)x.UserId, (int)x.Changes, (int)x.InfoRounds))
+            .ToList();
+    }
+
+    /// <summary>The messages of revealed ranked rounds that end at or after <paramref name="since"/>, oldest first.</summary>
+    public IReadOnlyList<RoundMessages> RankedMessagesSince(DateTimeOffset since)
+    {
+        using var c = db.Open();
+        var reminders = c.Query<(long RoundId, long MessageId)>(
+            "SELECT round_id AS RoundId, message_id AS MessageId FROM reminder_messages").ToLookup(x => x.RoundId, x => (ulong)x.MessageId);
+        return c.Query<(long Id, long ChannelId, long RevealAt, long? MessageId, long RevealMessageId)>("""
+            SELECT id AS Id, channel_id AS ChannelId, reveal_at AS RevealAt, message_id AS MessageId,
+                   reveal_message_id AS RevealMessageId
+            FROM rounds
+            WHERE kind = 'Ranked' AND status = 'Done' AND reveal_message_id IS NOT NULL AND reveal_at >= @since
+            ORDER BY reveal_at, id
+            """, new { since = since.ToUnixTimeSeconds() })
+            .Select(x => new RoundMessages((ulong)x.ChannelId, DateTimeOffset.FromUnixTimeSeconds(x.RevealAt),
+                (ulong?)x.MessageId, (ulong)x.RevealMessageId, reminders[x.Id].ToList()))
+            .ToList();
+    }
+
     /// <summary>Marks a week done and records its winners for the trophy tally.</summary>
     public void CloseWeek(string weekStart, IReadOnlyList<StandingEntry> winners)
     {

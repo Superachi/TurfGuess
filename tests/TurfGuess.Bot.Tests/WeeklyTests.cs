@@ -391,8 +391,9 @@ public class WeeklyLoopSimulationTests
         foreach (var p in players)
             Assert.Equal(trophies[p], env.Scores.TrophyCount(p));
 
-        // The summary names exactly the players who got a trophy.
+        // The winner line names exactly the players who got a trophy (the highlights below it can name anyone).
+        var winnerLines = env.Channel.WeekSummaries.Select(s => s.Split('\n').Single(l => l.StartsWith("🏆", StringComparison.Ordinal))).ToList();
         foreach (var p in players)
-            Assert.Equal(trophies[p] > 0, env.Channel.WeekSummaries.Any(s => s.Contains($"<@{p}>")));
+            Assert.Equal(trophies[p] > 0, winnerLines.Any(l => l.Contains($"<@{p}>")));
     }
 }

@@ -133,13 +133,42 @@ public sealed class RoundRepository(Database db)
     {
         using var c = db.Open();
         int rows = c.Execute("""
-            INSERT INTO votes (round_id, user_id, user_name, choice, voted_at)
-            SELECT @roundId, @userId, @userName, @choice, @votedAt
+            INSERT INTO votes (round_id, user_id, user_name, choice, voted_at, first_voted_at)
+            SELECT @roundId, @userId, @userName, @choice, @votedAt, @votedAt
             WHERE EXISTS (SELECT 1 FROM rounds WHERE id = @roundId AND status = 'Open')
             ON CONFLICT (round_id, user_id) DO UPDATE
                 SET choice = excluded.choice, user_name = excluded.user_name, voted_at = excluded.voted_at;
             """, new { roundId, userId, userName, choice = SideCodec.Format(choice), votedAt });
         return rows > 0;
+    }
+
+    /// <summary>Counts one change of team or bet, only while the round is Open.</summary>
+    public void AddChange(long roundId, long userId)
+    {
+        using var c = db.Open();
+        c.Execute("""
+            INSERT INTO round_activity (round_id, user_id, changes)
+            SELECT @roundId, @userId, 1 WHERE EXISTS (SELECT 1 FROM rounds WHERE id = @roundId AND status = 'Open')
+            ON CONFLICT (round_id, user_id) DO UPDATE SET changes = changes + 1
+            """, new { roundId, userId });
+    }
+
+    /// <summary>Notes that a player used the info button on a round (once per round), only while it is Open.</summary>
+    public void MarkInfoChecked(long roundId, long userId)
+    {
+        using var c = db.Open();
+        c.Execute("""
+            INSERT INTO round_activity (round_id, user_id, info_checked)
+            SELECT @roundId, @userId, 1 WHERE EXISTS (SELECT 1 FROM rounds WHERE id = @roundId AND status = 'Open')
+            ON CONFLICT (round_id, user_id) DO UPDATE SET info_checked = 1
+            """, new { roundId, userId });
+    }
+
+    public void AddReminderMessage(long roundId, long messageId)
+    {
+        using var c = db.Open();
+        c.Execute("INSERT OR IGNORE INTO reminder_messages (message_id, round_id) VALUES (@messageId, @roundId)",
+            new { roundId, messageId });
     }
 
     /// <summary>A player's current vote in a round, if any.</summary>

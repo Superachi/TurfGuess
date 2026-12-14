@@ -364,13 +364,13 @@ public static class MessageText
         return sb.ToString();
     }
 
-    /// <summary>"🏆 @player · 7p [+4p 🎲] · 3🔥": points this week, this round's change, and the streak.</summary>
+    /// <summary>"🏆🎲@player · 7p [+4] · 3🔥": the leader and bet marks, points this week, this round's change, and the streak.</summary>
     private static string PlayerLine(PlayerOutcome o, StandingEntry? standing, bool leader)
     {
         string change = o.Delta == 0 ? "±0" : Signed(o.Delta);
         string streak = StreakCell(standing?.Streak ?? 0);
-        return (leader ? "🏆 " : "") +
-               $"<@{o.UserId}> · {standing?.Points ?? 0}p [{change}p{(o.Bet ? " 🎲" : "")}]" +
+        return (leader ? "🏆" : "") + (o.Bet ? "🎲" : "") +
+               $"<@{o.UserId}> · {standing?.Points ?? 0}p [{change}]" +
                (streak.Length > 0 ? $" · {streak}" : "");
     }
 

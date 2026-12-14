@@ -38,8 +38,8 @@ public class MessageTextTests
             Summary(2, 2, [Out(2, 2), Out(1, 4, bet: true)], [Out(6, 0), Out(5, -2, bet: true)], standings), maxListed: 50);
 
         // Most points first; 🏆 marks the week leader, and a streak of 1 is not shown.
-        Assert.EndsWith("**Victory (🩷2)**\n🏆 <@1> · 7p [+4p 🎲] · 3🔥\n<@2> · 4p [+2p]\n\n" +
-                        "**Defeat (💚2)**\n<@5> · 3p [−2p 🎲]\n<@6> · 0p [±0p]", text);
+        Assert.EndsWith("**Victory (🩷2)**\n🏆🎲<@1> · 7p [+4] · 3🔥\n<@2> · 4p [+2]\n\n" +
+                        "**Defeat (💚2)**\n🎲<@5> · 3p [−2]\n<@6> · 0p [±0]", text);
         Assert.DoesNotContain("standings", text);
     }
 

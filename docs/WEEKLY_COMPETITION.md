@@ -44,21 +44,21 @@ Buttons: the two team votes plus a 🎲 Bet toggle.
 🔴 51.0% · 🔵 46.0% · (3% unpainted)
 
 Victory (🔴4)
-🏆 @Ann · 14p [+6p 🎲] · 3🔥
-@Dee · 11p [+6p 🎲]
-@Bo · 9p [+3p]
-@Eli · 3p [+3p]
+🏆🎲@Ann · 14p [+6] · 3🔥
+🎲@Dee · 11p [+6]
+@Bo · 9p [+3]
+@Eli · 3p [+3]
 
 Defeat (🔵2)
-@Cy · 2p [−3p 🎲]
-@SafePlayer · 0p [±0p]
+🎲@Cy · 2p [−3]
+@SafePlayer · 0p [±0]
 ```
 
 - Each voter has a line: points this week, this round's change, and the streak from 2 up. Most points first.
 - 🏆 marks the week's leader. There is no separate standings block; `/turf standings` has the table.
 - Edge cases: no winners, no losers, nobody voted. The Defeat list is left out when empty.
 - Both lists are cut off at the existing `maxListed` and message limit ("…and N more").
-- A bet loss that hits the floor shows the capped amount, e.g. `[−1p 🎲]` when only 1 point was left.
+- A bet loss that hits the floor shows the capped amount, e.g. `🎲@Cy · 0p [−1]` when only 1 point was left.
 
 ### Weekly rollover (Monday)
 
@@ -81,4 +81,4 @@ The table lists every player who scored that week. Ties name every tied winner.
 
 - Storage: per-round `bet` flag on votes, per-round points delta, per-week totals, a trophy tally.
 - The full table is in `/turf standings`.
-- A bet loss at the floor shows the capped amount, e.g. `[−1p]`; a player already at 0 shows `[±0p]`.
+- A bet loss at the floor shows the capped amount, e.g. `[−1]`; a player already at 0 shows `[±0]`.

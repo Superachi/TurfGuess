@@ -312,60 +312,66 @@ public static class MessageText
     public static bool IsFromThisRound(DateTimeOffset messageTime, RoundRecord round) =>
         messageTime >= round.CreatedAtTime - MessageAgeTolerance;
 
-    /// <summary>How many players the weekly standings in the reveal show.</summary>
-    public const int StandingsShown = 3;
-
     /// <summary>
-    /// The reveal text: winner, coverage, vote counts, who guessed right and wrong with their points
-    /// (🎲 marks a bet), and the top of the weekly standings. Players are mentions (sent with mentions
-    /// disabled, so nobody is pinged). Each list is cut off at <paramref name="maxListed"/> names and
-    /// the whole text is kept within <paramref name="limit"/> characters.
+    /// The reveal text: winner, coverage, and every voter on their own line, split into the winning
+    /// and losing side, with their points this week, what this round changed (🎲 marks a bet) and their
+    /// streak. 🏆 marks the week's leader. Players are mentions (sent with mentions disabled, so nobody
+    /// is pinged). Each list is cut off at <paramref name="maxListed"/> names and the whole text is kept
+    /// within <paramref name="limit"/> characters.
     /// </summary>
     public static string Reveal(RoundRecord round, RevealSummary s, int maxListed, int limit = DiscordMessageLimit, DifficultyOptions? difficulty = null)
     {
         if (round.Kind == RoundKind.Regular) return BattleReveal(round, s, maxListed, limit, difficulty);
         var w = round.WinnerSide;
-        var l = Side.Left;
-        var r = Side.Right;
+        var l = w == Side.Left ? Side.Right : Side.Left;
+        double Share(Side side) => side == Side.Left ? round.ShareLeft : round.ShareRight;
 
         var sb = new StringBuilder();
         sb.Append($"## {round.TeamEmoji(w)} {round.TeamName(w)} wins!\n");
-        sb.Append($"{round.TeamEmoji(l)} {round.TeamName(l)} **{Pct(round.ShareLeft)}** · ");
-        sb.Append($"{round.TeamEmoji(r)} {round.TeamName(r)} **{Pct(round.ShareRight)}** · ");
-        sb.Append($"{Pct(round.Unpainted)} unpainted\n");
-        sb.Append($"Votes: {round.TeamEmoji(l)} {s.LeftVotes} · {round.TeamEmoji(r)} {s.RightVotes}\n\n");
-
-        string standings = StandingsText(s.Standings, s.Week);
+        sb.Append($"{round.TeamEmoji(w)} {Pct(Share(w))} · {round.TeamEmoji(l)} {Pct(Share(l))} · ({Pct(round.Unpainted)} unpainted)\n\n");
 
         if (s.Winners.Count == 0 && s.Losers.Count == 0)
         {
             sb.Append("Nobody voted this round.");
+            return sb.ToString();
+        }
+
+        var standings = s.Standings.ToDictionary(e => e.UserId);
+        var leaders = Weekly.WeekWinners(s.Standings).Select(e => e.UserId).ToHashSet();
+        List<string> Lines(IReadOnlyList<PlayerOutcome> players) => players
+            .OrderByDescending(o => standings.GetValueOrDefault(o.UserId)?.Points ?? 0)
+            .Select(o => PlayerLine(o, standings.GetValueOrDefault(o.UserId), leaders.Contains(o.UserId)))
+            .ToList();
+
+        sb.Append($"**Victory ({round.TeamEmoji(w)}{s.Winners.Count})**\n");
+        if (s.Winners.Count == 0)
+        {
+            sb.Append("Nobody guessed right this round.");
         }
         else
         {
-            if (s.Winners.Count == 0)
-            {
-                sb.Append("Nobody guessed right this round.");
-            }
-            else
-            {
-                string label = $"**Winners ({s.Winners.Count}):** ";
-                int room = limit - sb.Length - standings.Length - label.Length;
-                if (s.Losers.Count > 0) room = (room - 40) / 2; // leave the losers their half
-                sb.Append(label);
-                AppendList(sb, s.Winners.Select(Outcome).ToList(), maxListed, room);
-            }
-
-            if (s.Losers.Count > 0)
-            {
-                if (s.Winners.Count > 0) sb.Append('\n');
-                sb.Append($"**Losers ({s.Losers.Count}):** ");
-                AppendList(sb, s.Losers.Select(Outcome).ToList(), maxListed, limit - sb.Length - standings.Length);
-            }
+            int room = limit - sb.Length;
+            if (s.Losers.Count > 0) room = (room - 40) / 2; // leave the losers their half
+            AppendList(sb, Lines(s.Winners), maxListed, room, "\n");
         }
 
-        sb.Append(standings);
+        if (s.Losers.Count > 0)
+        {
+            sb.Append($"\n\n**Defeat ({round.TeamEmoji(l)}{s.Losers.Count})**\n");
+            AppendList(sb, Lines(s.Losers), maxListed, limit - sb.Length, "\n");
+        }
+
         return sb.ToString();
+    }
+
+    /// <summary>"🏆 @player · 7p [+4p 🎲] · 3🔥": points this week, this round's change, and the streak.</summary>
+    private static string PlayerLine(PlayerOutcome o, StandingEntry? standing, bool leader)
+    {
+        string change = o.Delta == 0 ? "±0" : Signed(o.Delta);
+        string streak = StreakCell(standing?.Streak ?? 0);
+        return (leader ? "🏆 " : "") +
+               $"<@{o.UserId}> · {standing?.Points ?? 0}p [{change}p{(o.Bet ? " 🎲" : "")}]" +
+               (streak.Length > 0 ? $" · {streak}" : "");
     }
 
     /// <summary>
@@ -476,8 +482,6 @@ public static class MessageText
     }
 
     /// <summary>"🎲&lt;@id&gt; (+6)": a 🎲 for a bet, then the points gained, lost, or ~ for no change.</summary>
-    private static string Outcome(PlayerOutcome o) => (o.Bet ? "🎲" : "") + $"<@{o.UserId}> ({Signed(o.Delta)})";
-
     private static string Signed(int delta) => delta switch
     {
         > 0 => $"+{delta}",
@@ -490,26 +494,8 @@ public static class MessageText
 
     public const string StreakEmoji = "🔥";
 
-    /// <summary>" · 3🔥 streak" for a streak worth showing, otherwise nothing.</summary>
-    private static string StreakSuffix(int streak) => streak >= MinStreakShown ? $" · {streak}{StreakEmoji} streak" : "";
-
     /// <summary>"3🔥" for a streak worth showing, otherwise empty.</summary>
     private static string StreakCell(int streak) => streak >= MinStreakShown ? $"{streak}{StreakEmoji}" : "";
-
-    /// <summary>The top of the weekly standings, with a blank line before it. Empty when nobody has scored.</summary>
-    private static string StandingsText(IReadOnlyList<StandingEntry> standings, int week)
-    {
-        if (standings.Count == 0) return "";
-        var leaders = Weekly.WeekWinners(standings);
-        var sb = new StringBuilder($"\n\n**Week {week} standings**");
-        for (int i = 0; i < Math.Min(standings.Count, StandingsShown); i++)
-        {
-            var e = standings[i];
-            string trophy = leaders.Contains(e) ? "🏆 " : "";
-            sb.Append($"\n{i + 1}. {trophy}<@{e.UserId}> {Plural(e.Points, "pt")} · {Plural(e.Wins, "win")}{StreakSuffix(e.Streak)}");
-        }
-        return sb.ToString();
-    }
 
     /// <summary>Most characters of a standings message; Discord allows 2000.</summary>
     private const int ListBudget = 1900;
@@ -624,7 +610,7 @@ public static class MessageText
     /// Appends items joined by commas, at most <paramref name="maxListed"/> of them and within
     /// <paramref name="budget"/> characters. Anyone left out is counted: "…and N more".
     /// </summary>
-    private static void AppendList(StringBuilder sb, IReadOnlyList<string> items, int maxListed, int budget)
+    private static void AppendList(StringBuilder sb, IReadOnlyList<string> items, int maxListed, int budget, string separator = ", ")
     {
         int listed = 0;
         budget -= 30; // room for "…and N more"
@@ -632,7 +618,7 @@ public static class MessageText
         foreach (var item in items)
         {
             if (listed >= maxListed) break;
-            string part = (listed == 0 ? "" : ", ") + item;
+            string part = (listed == 0 ? "" : separator) + item;
             if (names.Length + part.Length > budget) break;
             names.Append(part);
             listed++;
@@ -640,7 +626,7 @@ public static class MessageText
 
         sb.Append(names);
         int rest = items.Count - listed;
-        if (rest > 0) sb.Append(listed == 0 ? $"{rest} players" : $" …and {rest} more");
+        if (rest > 0) sb.Append(listed == 0 ? $"{rest} players" : $"{(separator == ", " ? " " : separator)}…and {rest} more");
     }
 
     private static string Pct(double share) => TurfGuess.Core.Util.Percent.Share(share);

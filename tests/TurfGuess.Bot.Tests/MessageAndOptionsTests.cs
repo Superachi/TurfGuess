@@ -22,29 +22,25 @@ public class MessageTextTests
         new(left, right, winners, losers ?? [], standings ?? [], Week: 46);
 
     [Fact]
-    public void Reveal_names_the_winner_coverage_and_votes()
+    public void Reveal_names_the_winner_and_coverage_winner_first()
     {
-        var text = MessageText.Reveal(Round(), Summary(3, 2, [Out(1, 6, bet: true), Out(2, 3), Out(3, 3)]), maxListed: 50);
-        Assert.Contains("🩷 Pink wins!", text);
-        Assert.Contains("46.2%", text);
-        Assert.Contains("39.6%", text);
-        Assert.Contains("14.2% unpainted", text);
-        Assert.Contains("Votes: 🩷 3 · 💚 2", text);
-        Assert.Contains("**Winners (3):** 🎲<@1> (+6), <@2> (+3), <@3> (+3)", text);
+        var text = MessageText.Reveal(Round(), Summary(3, 0, [Out(1, 6, bet: true), Out(2, 3), Out(3, 3)]), maxListed: 50);
+        Assert.StartsWith("## 🩷 Pink wins!\n🩷 46.2% · 💚 39.6% · (14.2% unpainted)\n\n**Victory (🩷3)**\n", text);
         Assert.DoesNotContain("more", text);
-        Assert.DoesNotContain("Losers", text);
+        Assert.DoesNotContain("Defeat", text);
     }
 
     [Fact]
-    public void Reveal_lists_losers_with_their_lost_points_and_the_top_three_standings()
+    public void Reveal_lists_every_voter_on_a_line_with_points_change_bet_and_streak()
     {
-        var standings = new List<StandingEntry> { new(1, 14, 5, Streak: 3), new(2, 11, 4, Streak: 1), new(3, 9, 5), new(4, 2, 1) };
+        var standings = new List<StandingEntry> { new(1, 7, 2, Streak: 3), new(2, 4, 1, Streak: 1), new(5, 3, 1) };
         var text = MessageText.Reveal(Round(),
-            Summary(1, 2, [Out(1, 6, bet: true)], [Out(5, -3, bet: true), Out(6, 0), Out(7, 0, bet: true)], standings), maxListed: 50);
+            Summary(2, 2, [Out(2, 2), Out(1, 4, bet: true)], [Out(6, 0), Out(5, -2, bet: true)], standings), maxListed: 50);
 
-        Assert.Contains("**Losers (3):** 🎲<@5> (−3), <@6> (~), 🎲<@7> (~)", text);
-        Assert.Contains("**Week 46 standings**\n1. 🏆 <@1> 14 pts · 5 wins · 3🔥 streak\n2. <@2> 11 pts · 4 wins\n3. <@3> 9 pts · 5 wins", text);
-        Assert.DoesNotContain("<@4>", text); // only the top three
+        // Most points first; 🏆 marks the week leader, and a streak of 1 is not shown.
+        Assert.EndsWith("**Victory (🩷2)**\n🏆 <@1> · 7p [+4p 🎲] · 3🔥\n<@2> · 4p [+2p]\n\n" +
+                        "**Defeat (💚2)**\n<@5> · 3p [−2p 🎲]\n<@6> · 0p [±0p]", text);
+        Assert.DoesNotContain("standings", text);
     }
 
     [Fact]
@@ -69,7 +65,6 @@ public class MessageTextTests
             var text = MessageText.Reveal(Round(), summary, maxListed: 500);
             Assert.True(text.Length <= MessageText.DiscordMessageLimit, $"{text.Length} chars");
             Assert.Contains("more", text);
-            Assert.Contains("**Week 46 standings**", text);
         }
     }
 

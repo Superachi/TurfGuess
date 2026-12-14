@@ -3,14 +3,17 @@ using TurfGuess.Core.Grid;
 
 namespace TurfGuess.Bot.Game;
 
-/// <summary>A player's place in a week's standings.</summary>
-public sealed record StandingEntry(ulong UserId, int Points, int Wins);
+/// <summary>
+/// A player's place in a week's standings. <see cref="Streak"/> is their current run of correct ranked guesses,
+/// only filled in where standings are shown (see <c>ScoreRepository.WithStreaks</c>).
+/// </summary>
+public sealed record StandingEntry(ulong UserId, int Points, int Wins, int Streak = 0);
 
 /// <summary>
 /// One player's all-time record: weekly trophies, and right/wrong guesses in revealed ranked and regular
 /// rounds (a "win" is a correct guess). Rounds an admin cancelled never count.
 /// </summary>
-public sealed record AllTimeEntry(ulong UserId, int Trophies, int RankedWins, int RankedLosses, int RegularWins, int RegularLosses);
+public sealed record AllTimeEntry(ulong UserId, int Trophies, int RankedWins, int RankedLosses, int RegularWins, int RegularLosses, int RankedStreak = 0, int RegularStreak = 0);
 
 /// <summary>
 /// A player who voted, and whether they placed a bet. <see cref="Choice"/> is only filled in for

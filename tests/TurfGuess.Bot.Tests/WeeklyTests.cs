@@ -202,7 +202,7 @@ public class WeeklyRoundTests
         Assert.Equal([new PlayerOutcome(1, true, 2 * points), new PlayerOutcome(2, false, points)], summary.Winners);
         // Cy and Dee bet and lost, but had no points yet this week, so there was nothing to lose.
         Assert.Equal([new PlayerOutcome(3, true, 0), new PlayerOutcome(4, true, 0)], summary.Losers);
-        Assert.Equal([new StandingEntry(1, 2 * points, 1), new StandingEntry(2, points, 1), new StandingEntry(3, 0, 0), new StandingEntry(4, 0, 0)], summary.Standings);
+        Assert.Equal([new StandingEntry(1, 2 * points, 1, Streak: 1), new StandingEntry(2, points, 1, Streak: 1), new StandingEntry(3, 0, 0), new StandingEntry(4, 0, 0)], summary.Standings);
     }
 
     [Fact]
@@ -229,11 +229,11 @@ public class WeeklyRoundTests
     }
 
     [Fact]
-    public async Task The_week_summary_follows_the_first_reveal_of_the_new_week()
+    public async Task The_week_summary_follows_the_last_reveal_of_the_week()
     {
         using var env = new TestEnvironment();
         // Thursday 5 Nov: round 1 is revealed Friday 6th, round 2 Saturday 7th, round 3 Sunday 8th,
-        // round 4 Monday 9th (the first reveal of the new week).
+        // round 4 Monday 9th (the first reveal of the new week). Sunday's is the last reveal of week 45.
         await env.Rounds.AdvanceAsync(Local(5, 12), default);
 
         async Task Play(int revealDay, params (ulong User, bool Correct, bool Bet)[] players)
@@ -249,16 +249,16 @@ public class WeeklyRoundTests
 
         await Play(6, (1, true, true), (2, true, false));
         await Play(7, (2, true, false));
-        await Play(8, (2, false, false));
         Assert.Empty(env.Channel.WeekSummaries); // still the same week
 
-        await Play(9, (1, true, false));         // first reveal of the new week
+        await Play(8, (2, false, false));        // day 7/7
 
         string summary = Assert.Single(env.Channel.WeekSummaries);
         Assert.Contains("Week 45 is over!", summary);
         Assert.True(env.Scores.TrophyCount(1) + env.Scores.TrophyCount(2) >= 1); // more than one only on an exact tie
 
         // The new week starts from zero.
+        await Play(9, (1, true, false));
         var (_, reveal) = env.Channel.Reveals.Last();
         Assert.Single(reveal.Standings);
         Assert.Equal(1UL, reveal.Standings[0].UserId);
@@ -266,6 +266,30 @@ public class WeeklyRoundTests
         // Revealing more rounds doesn't post the old summary again.
         await Play(10, (1, true, false));
         Assert.Single(env.Channel.WeekSummaries);
+    }
+
+    [Fact]
+    public async Task An_early_reveal_on_sunday_leaves_the_week_open_until_its_last_round()
+    {
+        using var env = new TestEnvironment();
+        await env.Rounds.AdvanceAsync(Local(5, 12), default);
+        await env.Rounds.AdvanceAsync(Local(6, 9), default);
+        await env.Rounds.AdvanceAsync(Local(7, 9), default);
+
+        void Vote()
+        {
+            var round = env.Repo.GetActive()!;
+            env.Votes.Cast(round.Id, 1, "ann", round.WinnerSide);
+        }
+
+        Vote();
+        Assert.True(env.Rounds.RevealNow(Local(8, 7)));      // Sunday, before the round time
+        await env.Rounds.AdvanceAsync(Local(8, 7), default);
+        Assert.Empty(env.Channel.WeekSummaries);             // the next round still counts for this week
+
+        Vote();
+        await env.Rounds.AdvanceAsync(Local(8, 9), default);
+        Assert.Contains("Week 45 is over!", Assert.Single(env.Channel.WeekSummaries));
     }
 }
 
@@ -303,6 +327,7 @@ public class WeeklyLoopSimulationTests
         var players = new ulong[] { 1, 2, 3, 4 };
         var score = new Dictionary<ulong, int>();
         var wins = new Dictionary<ulong, int>();
+        var streak = new Dictionary<ulong, int>();
         var trophies = players.ToDictionary(p => p, _ => 0);
         int summariesExpected = 0;
         int lastWeek = 0;
@@ -312,7 +337,14 @@ public class WeeklyLoopSimulationTests
             int week = day / 7;
             if (week != lastWeek)
             {
-                // The new week's first reveal also announces the old week. Work out who should have won it.
+                score.Clear();
+                wins.Clear();
+                lastWeek = week;
+            }
+
+            // Sunday's reveal also announces the week. Work out who should have won it once it has been played.
+            void CloseModelWeek()
+            {
                 var best = players.Where(p => score.GetValueOrDefault(p) > 0)
                     .GroupBy(p => (Points: score[p], Wins: wins[p])).OrderByDescending(g => g.Key.Points).ThenByDescending(g => g.Key.Wins)
                     .FirstOrDefault();
@@ -321,9 +353,6 @@ public class WeeklyLoopSimulationTests
                     summariesExpected++;
                     foreach (var p in best) trophies[p]++;
                 }
-                score.Clear();
-                wins.Clear();
-                lastWeek = week;
             }
 
             var round = env.Repo.GetActive()!;
@@ -340,14 +369,16 @@ public class WeeklyLoopSimulationTests
                 int raw = correct ? (betOn ? 2 * points : points) : (betOn ? -points : 0);
                 score[p] = Math.Max(0, score.GetValueOrDefault(p) + raw);
                 if (correct) wins[p] = wins.GetValueOrDefault(p) + 1;
+                streak[p] = correct ? streak.GetValueOrDefault(p) + 1 : 0;
             }
 
             await env.Rounds.AdvanceAsync(At(monday.AddDays(day), 9), default);
+            if (day % 7 == 6) CloseModelWeek();
 
             var (_, reveal) = env.Channel.Reveals.Last();
             var expected = score.Keys
                 .OrderByDescending(p => score[p]).ThenByDescending(p => wins.GetValueOrDefault(p)).ThenBy(p => p)
-                .Select(p => new StandingEntry(p, score[p], wins.GetValueOrDefault(p))).ToList();
+                .Select(p => new StandingEntry(p, score[p], wins.GetValueOrDefault(p), streak.GetValueOrDefault(p))).ToList();
             Assert.Equal(expected, reveal.Standings);
             Assert.True(reveal.Standings.All(s => s.Points >= 0));
             Assert.Equal(summariesExpected, env.Channel.WeekSummaries.Count);

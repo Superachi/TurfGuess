@@ -17,6 +17,7 @@ Status: implemented on this branch (not yet merged). Trophies are tallied but no
 - A player's weekly score never goes below 0. A loss is capped at the current score.
 - A **win** is a correct guess. Wins are tallied per player per week.
 - Weekly winner: highest points. Tie: most wins. Still tied: everyone tied is a winner.
+- A **streak** is the number of correct guesses in a row: +1 for a correct guess, back to 0 for a wrong one. Rounds a player skips don't change it, and it carries over between weeks. Ranked and regular battles have separate streaks. A streak is shown from 2 up (`3🔥 streak`). It is worked out from the stored votes and round winners, not kept as a separate counter.
 - Trophies (weeks won) are tallied and stored, but **not displayed yet**.
 
 ## Messages
@@ -40,26 +41,28 @@ Buttons: the two team votes plus a 🎲 Bet toggle.
 
 ```
 ## 🔴 Red wins!
-Red 51.0% · Blue 49.0% · 3% unpainted
-Votes: 🔴 4 · 🔵 3
+🔴 51.0% · 🔵 46.0% · (3% unpainted)
 
-Winners (4): 🎲@Ann (+6), @Bo (+3), 🎲@Dee (+6), @Eli (+3)
-Losers (1): 🎲@Cy (−3), @SafePlayer (~)
+Victory (🔴4)
+🏆🎲@Ann · 14p [+6] · 3🔥
+🎲@Dee · 11p [+6]
+@Bo · 9p [+3]
+@Eli · 3p [+3]
 
-Week 46 standings
-1. @Ann 14 pts · 5 wins
-2. @Dee 11 pts · 4 wins
-3. @Bo 9 pts · 5 wins
+Defeat (🔵2)
+🎲@Cy · 2p [−3]
+@SafePlayer · 0p [±0]
 ```
 
-- The standings leader keeps the 🏆 marker in the mockup for now; whether it stays is open since trophies are not displayed yet.
-- Edge cases: no winners, no losers, nobody voted. The Winners and Losers lines are left out when empty.
+- Each voter has a line: points this week, this round's change, and the streak from 2 up. Most points first.
+- 🏆 marks the week's leader. There is no separate standings block; `/turf standings` has the table.
+- Edge cases: no winners, no losers, nobody voted. The Defeat list is left out when empty.
 - Both lists are cut off at the existing `maxListed` and message limit ("…and N more").
-- A bet loss that hits the floor shows the capped amount, e.g. `🎲@Cy (−1)` when only 1 point was left.
+- A bet loss that hits the floor shows the capped amount, e.g. `🎲@Cy · 0p [−1]` when only 1 point was left.
 
-### Weekly rollover (Monday)
+### Weekly rollover (Sunday)
 
-Posted right **before** the first reveal of the new week (the reveal on Monday of the round that started Sunday), so that reveal, which already shows the new week's standings, reads as the start of the new week. The week boundary is Monday 00:00 in the configured time zone, and that reveal is the first one scored in the new week.
+Posted right **after** the last reveal of a week (day 7/7, the Sunday reveal), before the next round opens. "Last" means the next round would count for a later week, so an early `/turf-admin reveal-now` on Sunday doesn't close the week too soon. If posting fails, it is retried at the next reveal, before that reveal is posted.
 
 ```
 🏁 Week 46 is over!
@@ -77,5 +80,5 @@ The table lists every player who scored that week. Ties name every tied winner.
 ## Open for implementation
 
 - Storage: per-round `bet` flag on votes, per-round points delta, per-week totals, a trophy tally.
-- Standings show the top 3. A public leaderboard command for more is a later addition.
-- A bet loss at the floor shows the capped amount, e.g. `(−1)`; a player already at 0 shows `(~)`.
+- The full table is in `/turf standings`.
+- A bet loss at the floor shows the capped amount, e.g. `[−1]`; a player already at 0 shows `[±0]`.

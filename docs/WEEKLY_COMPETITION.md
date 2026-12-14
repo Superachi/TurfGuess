@@ -60,9 +60,9 @@ Defeat (🔵2)
 - Both lists are cut off at the existing `maxListed` and message limit ("…and N more").
 - A bet loss that hits the floor shows the capped amount, e.g. `🎲@Cy · 0p [−1]` when only 1 point was left.
 
-### Weekly rollover (Monday)
+### Weekly rollover (Sunday)
 
-Posted right **before** the first reveal of the new week (the reveal on Monday of the round that started Sunday), so that reveal, which already shows the new week's standings, reads as the start of the new week. The week boundary is Monday 00:00 in the configured time zone, and that reveal is the first one scored in the new week.
+Posted right **after** the last reveal of a week (day 7/7, the Sunday reveal), before the next round opens. "Last" means the next round would count for a later week, so an early `/turf-admin reveal-now` on Sunday doesn't close the week too soon. If posting fails, it is retried at the next reveal, before that reveal is posted.
 
 ```
 🏁 Week 46 is over!

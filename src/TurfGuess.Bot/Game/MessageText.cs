@@ -590,7 +590,7 @@ public static class MessageText
     }
 
     /// <summary>
-    /// The message before the first reveal of a new week: who won, then the final standings of every player
+    /// The message after the last reveal of a week: who won, then the final standings of every player
     /// who scored that week as a table. Null when nobody scored that week.
     /// </summary>
     public static string? WeekSummary(string weekStart, IReadOnlyList<StandingEntry> standings, IReadOnlyDictionary<ulong, string> names)

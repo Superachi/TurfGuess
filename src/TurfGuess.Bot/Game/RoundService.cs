@@ -169,7 +169,7 @@ public sealed class RoundService(
 
                 case RoundStatus.Revealed:
                     if (kind == RoundKind.Regular) await RevealBattleAsync(round, ct);
-                    else await RevealAsync(round, ct);
+                    else await RevealAsync(round, now, ct);
                     break;
             }
         }
@@ -322,13 +322,13 @@ public sealed class RoundService(
         repo.MarkOpen(round.Id, (long)messageId.Value, now.ToUnixTimeSeconds());
     }
 
-    private async Task RevealAsync(RoundRecord round, CancellationToken ct)
+    private async Task RevealAsync(RoundRecord round, DateTimeOffset now, CancellationToken ct)
     {
         var votes = repo.GetVotes(round.Id);
         await channel.CloseRoundMessageAsync(round, options.Game.ShowVoteCount ? repo.GetVoters(round.Id) : null, ct);
 
-        // The old week's summary goes first, so the reveal below (whose standings are already the new week's) reads as the start of the new week.
-        await PostFinishedWeeksAsync(round, ct);
+        // Catches up on a summary that couldn't be posted when its week ended, before this reveal shows newer points.
+        await PostFinishedWeeksAsync(WeekOf(round), ct);
 
         ulong? revealId = await channel.FindRevealMessageAsync(round, ct);
         if (revealId is null)
@@ -346,6 +346,11 @@ public sealed class RoundService(
         }
 
         repo.MarkDone(round.Id, (long)revealId.Value);
+
+        // A week ends with its last reveal: once the next round will count for a later week, announce it straight away.
+        var nextReveal = RoundSchedule.NextOccurrence(now, options.Game.ParsedRoundTime, options.Game.ParsedTimeZone);
+        await PostFinishedWeeksAsync(Weekly.WeekStart(nextReveal, options.Game.ParsedTimeZone), ct);
+
         await NotifySubscribersAsync(round, votes, revealId.Value, ct);
     }
 
@@ -451,13 +456,13 @@ public sealed class RoundService(
     private static readonly TimeSpan WeekSummaryTimeout = TimeSpan.FromSeconds(20);
 
     /// <summary>
-    /// Before the first reveal of a new week, posts the summary of each earlier week that has scores
-    /// and none yet, and records its winners. A failure or a post that takes longer than
-    /// <see cref="WeekSummaryTimeout"/> is logged and retried at the next reveal; it never holds up the reveal.
+    /// Posts the summary of each week before <paramref name="currentWeek"/> that has scores and none yet,
+    /// and records its winners. A failure or a post that takes longer than
+    /// <see cref="WeekSummaryTimeout"/> is logged and retried at the next reveal; it never holds up the game.
     /// </summary>
-    private async Task PostFinishedWeeksAsync(RoundRecord round, CancellationToken ct)
+    private async Task PostFinishedWeeksAsync(string currentWeek, CancellationToken ct)
     {
-        foreach (var week in scores.UnclosedWeeksBefore(WeekOf(round)))
+        foreach (var week in scores.UnclosedWeeksBefore(currentWeek))
         {
             try
             {

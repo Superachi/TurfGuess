@@ -51,7 +51,7 @@ Every round has a difficulty rank from C (easiest) to X (hardest), worth 1 to 5 
 - **Press ℹ️ Info** to check what you voted and whether your bet is on. Only you see the answer.
 - **Your weekly score never drops below 0**, so you can always catch up.
 - The reveal lists every voter on their own line under **Victory** or **Defeat**, like `🏆🎲@Ann · 7p [+4] · 3🔥`: points this week, what this round changed (🎲 marks a bet, `±0` means no change) and the streak. 🏆 marks the week's leader. The footer of a ranked round says which week and day it is, like `Round #5 (week 47, day 2/7)`.
-- **Weeks run Monday to Monday** in the game's time zone (`Game:TimeZone`). Right before the first reveal of a new week, the bot announces last week's winner (the most points, then the most wins, i.e. correct guesses) with the final standings of everyone who scored. Players still tied all win. Everyone starts the new week at 0.
+- **Weeks run Monday to Monday** in the game's time zone (`Game:TimeZone`). Right after the last reveal of a week (day 7/7), the bot announces that week's winner (the most points, then the most wins, i.e. correct guesses) with the final standings of everyone who scored. Players still tied all win. Everyone starts the new week at 0.
 - **Streaks:** guess right and your streak goes up by one; guess wrong and it drops back to 0. Rounds you skip don't count either way. Once you're on 2 or more in a row, the standings show it, like `3🔥 streak`. Ranked and regular battles each keep their own streak, and a streak carries over from one week to the next. The reveal and `/turf standings` show your ranked streak (on the reveal as just `3🔥`); `/turf all-time` shows both.
 
 ### Reading an arena
@@ -284,7 +284,7 @@ dotnet run --project src\TurfGuess.Bot -c Release -- --preview-messages
 
 This builds a sample round with the real generator and prints every message for it, numbered in the output:
 - the ranked round post with its buttons, the vote and bet replies, the live list of who has voted, the "now or never" reminder, the "voting is closed" reply, and the round post after it closes,
-- the reveal and the weekly summary (the summary is posted before the first reveal of a new week),
+- the reveal and the weekly summary (the summary is posted right after the last reveal of a week),
 - the Regular Battle messages, their reveal, and the replies to `/turf battle` and `/turf battle-reveal`,
 - the `/turf subscribe` and `/turf unsubscribe` replies and the private result messages,
 - the `/turf standings` and `/turf all-time` tables.

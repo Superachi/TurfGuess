@@ -137,7 +137,7 @@ public static partial class MessagePreview
         var tableNames = ids.Select((id, i) => (id, name: $"Player{i + 1}")).ToDictionary(x => x.id, x => x.name);
         tableNames[ids[2]] = "TheLongestUsernameEverMade_xX"; // shows how long names are cut
 
-        Section(sb, "7. Weekly summary (posted before the first reveal of a new week, no pings)");
+        Section(sb, "7. Weekly summary (posted right after the last reveal of a week, no pings)");
         sb.AppendLine(Show(MessageText.WeekSummary(lastWeekStart, standings, tableNames) ?? ""));
         sb.AppendLine();
 

@@ -60,7 +60,7 @@ public static partial class MessagePreview
         string lastWeekStart = DateOnly.ParseExact(weekStart, "yyyy-MM-dd", CultureInfo.InvariantCulture).AddDays(-7).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         var standings = new List<StandingEntry>
         {
-            new(ids[0], 14, 5), new(ids[1], 11, 4), new(ids[2], 11, 3), new(ids[3], 9, 5),
+            new(ids[0], 14, 5, Streak: 3), new(ids[1], 11, 4, Streak: 1), new(ids[2], 11, 3, Streak: 2), new(ids[3], 9, 5),
         };
         var summary = new RevealSummary(winner == Side.Left ? 7 : 4, winner == Side.Left ? 4 : 7, winners, losers, standings, Weekly.WeekNumber(weekStart));
 
@@ -226,9 +226,9 @@ public static partial class MessagePreview
         sb.AppendLine();
         sb.AppendLine(MessageText.AllTimeStandings(
         [
-            new AllTimeEntry(ids[0], 3, 21, 9, 6, 2),
+            new AllTimeEntry(ids[0], 3, 21, 9, 6, 2, RankedStreak: 4, RegularStreak: 2),
             new AllTimeEntry(ids[1], 1, 18, 12, 0, 0),
-            new AllTimeEntry(ids[2], 0, 4, 6, 9, 3),
+            new AllTimeEntry(ids[2], 0, 4, 6, 9, 3, RegularStreak: 12),
             new AllTimeEntry(ids[3], 0, 0, 0, 1, 0),
         ], tableNames));
         sb.AppendLine();

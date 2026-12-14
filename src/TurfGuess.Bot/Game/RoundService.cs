@@ -444,14 +444,16 @@ public sealed class RoundService(
             RightVotes: votes.Count(v => v.ChoiceSide == Side.Right),
             Winners: outcomes.Where(o => o.Item1).Select(o => o.Item2).ToList(),
             Losers: outcomes.Where(o => !o.Item1).Select(o => o.Item2).ToList(),
-            Standings: scores.Standings(week),
+            Standings: scores.WithStreaks(scores.Standings(week), includeRoundId: round.Id),
             Week: Weekly.WeekNumber(week));
     }
 
+    private static readonly TimeSpan WeekSummaryTimeout = TimeSpan.FromSeconds(20);
+
     /// <summary>
-    /// After the first reveal of a new week, posts the summary of each earlier week that has scores
-    /// and none yet, and records its winners. A failure is logged and retried at the next reveal;
-    /// it never holds up the game.
+    /// Before the first reveal of a new week, posts the summary of each earlier week that has scores
+    /// and none yet, and records its winners. A failure or a post that takes longer than
+    /// <see cref="WeekSummaryTimeout"/> is logged and retried at the next reveal; it never holds up the reveal.
     /// </summary>
     private async Task PostFinishedWeeksAsync(RoundRecord round, CancellationToken ct)
     {
@@ -462,14 +464,19 @@ public sealed class RoundService(
                 var standings = scores.Standings(week);
                 var winners = Weekly.WeekWinners(standings);
                 string? text = MessageText.WeekSummary(week, standings, scores.LatestNames(standings.Select(s => s.UserId)));
-                if (text is not null) await channel.PostWeekSummaryAsync(text, ct);
+                if (text is not null)
+                {
+                    using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                    timeout.CancelAfter(WeekSummaryTimeout);
+                    await channel.PostWeekSummaryAsync(text, timeout.Token);
+                }
                 scores.CloseWeek(week, winners);
                 logger.LogInformation("Week of {Week}: finished, winners: {Winners}.", week,
                     winners.Count == 0 ? "nobody scored" : string.Join(", ", winners.Select(w => $"{w.UserId} ({w.Points} pts, {w.Wins} wins)")));
             }
-            catch (Exception ex) when (ex is not OperationCanceledException)
+            catch (Exception ex) when (!ct.IsCancellationRequested)
             {
-                logger.LogWarning(ex, "Posting the summary of the week of {Week} failed; it will be retried after the next reveal.", week);
+                logger.LogWarning(ex, "Posting the summary of the week of {Week} failed or timed out; it will be retried after the next reveal.", week);
                 return;
             }
         }

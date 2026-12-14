@@ -17,6 +17,7 @@ Status: implemented on this branch (not yet merged). Trophies are tallied but no
 - A player's weekly score never goes below 0. A loss is capped at the current score.
 - A **win** is a correct guess. Wins are tallied per player per week.
 - Weekly winner: highest points. Tie: most wins. Still tied: everyone tied is a winner.
+- A **streak** is the number of correct guesses in a row: +1 for a correct guess, back to 0 for a wrong one. Rounds a player skips don't change it, and it carries over between weeks. Ranked and regular battles have separate streaks. A streak is shown from 2 up (`3🔥 streak`). It is worked out from the stored votes and round winners, not kept as a separate counter.
 - Trophies (weeks won) are tallied and stored, but **not displayed yet**.
 
 ## Messages
@@ -47,7 +48,7 @@ Winners (4): 🎲@Ann (+6), @Bo (+3), 🎲@Dee (+6), @Eli (+3)
 Losers (1): 🎲@Cy (−3), @SafePlayer (~)
 
 Week 46 standings
-1. @Ann 14 pts · 5 wins
+1. @Ann 14 pts · 5 wins · 3🔥 streak
 2. @Dee 11 pts · 4 wins
 3. @Bo 9 pts · 5 wins
 ```

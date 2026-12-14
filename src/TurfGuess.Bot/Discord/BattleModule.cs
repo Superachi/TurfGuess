@@ -215,7 +215,7 @@ public sealed class BattleModule(
     public async Task StandingsAsync()
     {
         string week = Weekly.WeekStart(clock.GetUtcNow(), options.Game.ParsedTimeZone);
-        var standings = scores.Standings(week);
+        var standings = scores.WithStreaks(scores.Standings(week));
         var names = scores.LatestNames(standings.Select(s => s.UserId));
         await RespondAsync(MessageText.WeeklyStandings(week, standings, names), ephemeral: true, allowedMentions: AllowedMentions.None);
     }

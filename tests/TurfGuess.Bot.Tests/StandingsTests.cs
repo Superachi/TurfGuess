@@ -37,8 +37,96 @@ public class StandingsTests
 
         var all = env.Scores.AllTime();
 
-        Assert.Equal(new AllTimeEntry(1, 0, 1, 0, 0, 1), all.Single(e => e.UserId == 1));
-        Assert.Equal(new AllTimeEntry(2, 0, 0, 1, 1, 0), all.Single(e => e.UserId == 2));
+        Assert.Equal(new AllTimeEntry(1, 0, 1, 0, 0, 1, RankedStreak: 1, RegularStreak: 0), all.Single(e => e.UserId == 1));
+        Assert.Equal(new AllTimeEntry(2, 0, 0, 1, 1, 0, RankedStreak: 0, RegularStreak: 1), all.Single(e => e.UserId == 2));
+    }
+
+    /// <summary>
+    /// Plays one round that the left team wins, revealing at <paramref name="revealAt"/>: opens it, casts the votes
+    /// (user id, whether the guess was right) and closes the voting. With <paramref name="done"/> it is also marked
+    /// as revealed; without, it is left as a round whose reveal is being posted right now.
+    /// </summary>
+    private static long Play(TestEnvironment env, RoundKind kind, long revealAt, (ulong User, bool Correct)[] votes, bool done = true)
+    {
+        long id = env.Repo.Insert(new RoundRecord
+        {
+            ChannelId = 1, Seed = 5, GeneratorVersion = 1, CreatedAt = 100, RevealAt = revealAt, Kind = kind,
+            LeftName = "Pink", LeftColor = "#E0559A", LeftEmoji = "P", RightName = "Green", RightColor = "#2E7D32", RightEmoji = "G",
+            Winner = "left", WinnerShare = 0.52, ShareLeft = 0.47, ShareRight = 0.43, Unpainted = 0.10,
+        });
+        env.Repo.MarkOpen(id, 77, 150);
+        foreach (var (user, correct) in votes)
+            Assert.True(env.Repo.TryUpsertVote(id, (long)user, $"user{user}", correct ? Side.Left : Side.Right, 160));
+        env.Repo.MarkRevealed(id);
+        if (done) env.Repo.MarkDone(id, 78);
+        return id;
+    }
+
+    [Fact]
+    public void A_streak_counts_correct_guesses_in_a_row_and_a_wrong_guess_resets_it()
+    {
+        using var env = new TestEnvironment();
+        Play(env, RoundKind.Ranked, 200, [(1, true), (2, true), (3, true), (4, true)]);
+        Play(env, RoundKind.Ranked, 300, [(1, true), (2, true)]);                          // user 3 and 4 skip this one
+        Play(env, RoundKind.Ranked, 400, [(1, true), (2, false), (3, true)]);              // user 2 slips up
+        Play(env, RoundKind.Ranked, 500, [(1, true), (2, true), (4, false)]);              // user 4 gets it wrong last
+
+        var streaks = env.Scores.Streaks(RoundKind.Ranked, [1, 2, 3, 4, 5]);
+
+        Assert.Equal(4, streaks[1]);
+        Assert.Equal(1, streaks[2]);            // reset in round 3, right again in round 4
+        Assert.Equal(2, streaks[3]);            // skipping round 2 doesn't break it
+        Assert.False(streaks.ContainsKey(4));   // wrong last: currently 0
+        Assert.False(streaks.ContainsKey(5));   // never voted
+    }
+
+    [Fact]
+    public void Ranked_and_regular_streaks_are_tracked_separately()
+    {
+        using var env = new TestEnvironment();
+        Play(env, RoundKind.Ranked, 200, [(1, true)]);
+        Play(env, RoundKind.Regular, 250, [(1, true)]);
+        Play(env, RoundKind.Ranked, 300, [(1, true)]);
+        Play(env, RoundKind.Regular, 350, [(1, false)]);   // a wrong regular guess doesn't touch the ranked streak
+
+        Assert.Equal(2, env.Scores.Streaks(RoundKind.Ranked, [1])[1]);
+        Assert.False(env.Scores.Streaks(RoundKind.Regular, [1]).ContainsKey(1));
+        var entry = env.Scores.AllTime().Single();
+        Assert.Equal((2, 0), (entry.RankedStreak, entry.RegularStreak));
+    }
+
+    [Fact]
+    public void A_round_being_revealed_only_counts_when_asked_for()
+    {
+        using var env = new TestEnvironment();
+        Play(env, RoundKind.Ranked, 200, [(1, true)]);
+        long now = Play(env, RoundKind.Ranked, 300, [(1, true)], done: false);   // voting closed, the reveal is being posted
+
+        Assert.Equal(1, env.Scores.Streaks(RoundKind.Ranked, [1])[1]);
+        Assert.Equal(2, env.Scores.Streaks(RoundKind.Ranked, [1], includeRoundId: now)[1]);
+        Assert.Equal(2, env.Scores.WithStreaks([new StandingEntry(1, 6, 2)], includeRoundId: now).Single().Streak);
+    }
+
+    [Fact]
+    public void Streaks_show_from_two_in_a_row_in_the_reveal_and_both_tables()
+    {
+        var names = new Dictionary<ulong, string> { [1] = "Ann", [2] = "Bo", [3] = "Cy" };
+        var standings = new List<StandingEntry> { new(1, 14, 5, Streak: 3), new(2, 11, 4, Streak: 1), new(3, 9, 5) };
+
+        string table = MessageText.WeeklyStandings("2026-11-09", standings, names);
+        Assert.Contains("Streak", table);
+        Assert.Contains("14     5  3🔥", table);
+        Assert.DoesNotContain("1🔥", table);                       // a streak of 1 is not shown
+        Assert.Contains("🔥 = ranked streak of right guesses", table);
+
+        var all = MessageText.AllTimeStandings([new AllTimeEntry(1, 2, 8, 2, 5, 5, RankedStreak: 4, RegularStreak: 2),
+                                                new AllTimeEntry(2, 0, 3, 3, 1, 0, RankedStreak: 1, RegularStreak: 1)], names);
+        Assert.Contains("4🔥", all);
+        Assert.Contains("2🔥", all);
+        Assert.DoesNotContain("1🔥", all);
+
+        Assert.Equal("8W-2L    80% 12🔥", MessageText.RecordCell(8, 2, 12));
+        Assert.Equal("8W-2L    80%", MessageText.RecordCell(8, 2, 1));
     }
 
     [Fact]
@@ -85,9 +173,9 @@ public class StandingsTests
         var lines = text.Split('\n');
         Assert.StartsWith("🏛️ **All-time standings**", lines[0]);
         Assert.Equal("```", lines[1]);
-        Assert.Equal($"  #  {"Player",-24} {"Tr",2}  {"Ranked",-12}  Regular", lines[2]);
-        Assert.Equal($"  1  {"ann",-24}  2  5W-5L    50%  -", lines[3]);
-        Assert.Equal($"  2  {"bo",-24}  1  9W-1L    90%  3W-1L    75%", lines[4]);
+        Assert.Equal($"  #  {"Player",-24} {"Tr",2}  {"Ranked",-17}  Regular", lines[2]);
+        Assert.Equal($"  1  {"ann",-24}  2  {"5W-5L    50%",-17}  -", lines[3]);
+        Assert.Equal($"  2  {"bo",-24}  1  {"9W-1L    90%",-17}  3W-1L    75%", lines[4]);
         Assert.Equal("```", lines[5]);
     }
 
@@ -140,7 +228,7 @@ public class StandingsTests
 
         var lines = text.Split('\n');
         Assert.StartsWith($"📊 **Weekly standings · Week {Weekly.WeekNumber("2026-11-09")}**", lines[0]);
-        Assert.Equal($"  #  {"Player",-24}  {"Pts",4}  {"Wins",4}", lines[2]);
+        Assert.Equal($"  #  {"Player",-24}  {"Pts",4}  {"Wins",4}  Streak", lines[2]);
         Assert.Equal($"* 1  {"ann",-24}     6     2", lines[3]);
         Assert.Equal($"  2  {"bo",-24}     3     1", lines[4]);
         Assert.Contains("* leading the week", text);

@@ -87,7 +87,7 @@ public sealed class ScoreRepository(Database db)
     public IReadOnlyList<AllTimeEntry> AllTime()
     {
         using var c = db.Open();
-        return c.Query<(long UserId, long Trophies, long RankedWins, long RankedLosses, long RegularWins, long RegularLosses)>("""
+        var entries = c.Query<(long UserId, long Trophies, long RankedWins, long RankedLosses, long RegularWins, long RegularLosses)>("""
             SELECT v.user_id AS UserId,
                    (SELECT COUNT(*) FROM weekly_winners w WHERE w.user_id = v.user_id) AS Trophies,
                    COALESCE(SUM(r.kind = 'Ranked'  AND v.choice =  r.winner), 0) AS RankedWins,
@@ -101,6 +101,56 @@ public sealed class ScoreRepository(Database db)
             ORDER BY Trophies DESC, RankedWins DESC, RegularWins DESC, v.user_id
             """).Select(x => new AllTimeEntry((ulong)x.UserId, (int)x.Trophies, (int)x.RankedWins, (int)x.RankedLosses,
                 (int)x.RegularWins, (int)x.RegularLosses)).ToList();
+
+        var ids = entries.Select(e => e.UserId).ToList();
+        var ranked = Streaks(RoundKind.Ranked, ids);
+        var regular = Streaks(RoundKind.Regular, ids);
+        return entries.Select(e => e with
+        {
+            RankedStreak = ranked.GetValueOrDefault(e.UserId),
+            RegularStreak = regular.GetValueOrDefault(e.UserId),
+        }).ToList();
+    }
+
+    /// <summary>
+    /// The current win streak of each of the given players in ranked or regular rounds: how many of their
+    /// most recent votes in a row were correct. Rounds they skipped neither add to nor break it, and a
+    /// wrong guess resets it to 0. Worked out from the votes, so it covers every revealed round and never
+    /// drifts. A round that is being revealed right now isn't marked done yet, so pass its id as
+    /// <paramref name="includeRoundId"/> to count it.
+    /// </summary>
+    public IReadOnlyDictionary<ulong, int> Streaks(RoundKind kind, IEnumerable<ulong> userIds, long? includeRoundId = null)
+    {
+        var ids = userIds.Select(id => (long)id).Distinct().ToList();
+        var streaks = new Dictionary<ulong, int>();
+        if (ids.Count == 0) return streaks;
+
+        using var c = db.Open();
+        // Newest round first; each player's streak is the run of correct guesses before their first wrong one.
+        var rows = c.Query<(long UserId, long Correct)>("""
+            SELECT v.user_id AS UserId, (v.choice = r.winner) AS Correct
+            FROM votes v
+            JOIN rounds r ON r.id = v.round_id
+            WHERE r.kind = @kind AND v.user_id IN @ids
+              AND ((r.status = 'Done' AND r.reveal_message_id IS NOT NULL) OR r.id = @includeRoundId)
+            ORDER BY r.reveal_at DESC, r.id DESC
+            """, new { kind = kind.ToString(), ids, includeRoundId });
+
+        var ended = new HashSet<long>();
+        foreach (var (userId, correct) in rows)
+        {
+            if (ended.Contains(userId)) continue;
+            if (correct == 0) { ended.Add(userId); continue; }
+            streaks[(ulong)userId] = streaks.GetValueOrDefault((ulong)userId) + 1;
+        }
+        return streaks;
+    }
+
+    /// <summary>The standings with each player's current ranked streak filled in (see <see cref="Streaks"/>).</summary>
+    public IReadOnlyList<StandingEntry> WithStreaks(IReadOnlyList<StandingEntry> standings, long? includeRoundId = null)
+    {
+        var streaks = Streaks(RoundKind.Ranked, standings.Select(s => s.UserId), includeRoundId);
+        return standings.Select(s => s with { Streak = streaks.GetValueOrDefault(s.UserId) }).ToList();
     }
 
     /// <summary>The latest user name each of the given players voted under (players without one are left out).</summary>

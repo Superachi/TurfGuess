@@ -485,6 +485,17 @@ public static class MessageText
         _ => "~",
     };
 
+    /// <summary>Streaks shorter than this many correct guesses in a row aren't worth showing.</summary>
+    public const int MinStreakShown = 2;
+
+    public const string StreakEmoji = "🔥";
+
+    /// <summary>" · 3🔥 streak" for a streak worth showing, otherwise nothing.</summary>
+    private static string StreakSuffix(int streak) => streak >= MinStreakShown ? $" · {streak}{StreakEmoji} streak" : "";
+
+    /// <summary>"3🔥" for a streak worth showing, otherwise empty.</summary>
+    private static string StreakCell(int streak) => streak >= MinStreakShown ? $"{streak}{StreakEmoji}" : "";
+
     /// <summary>The top of the weekly standings, with a blank line before it. Empty when nobody has scored.</summary>
     private static string StandingsText(IReadOnlyList<StandingEntry> standings, int week)
     {
@@ -495,7 +506,7 @@ public static class MessageText
         {
             var e = standings[i];
             string trophy = leaders.Contains(e) ? "🏆 " : "";
-            sb.Append($"\n{i + 1}. {trophy}<@{e.UserId}> {Plural(e.Points, "pt")} · {Plural(e.Wins, "win")}");
+            sb.Append($"\n{i + 1}. {trophy}<@{e.UserId}> {Plural(e.Points, "pt")} · {Plural(e.Wins, "win")}{StreakSuffix(e.Streak)}");
         }
         return sb.ToString();
     }
@@ -513,19 +524,24 @@ public static class MessageText
         if (standings.Count == 0) return $"{title}\nNobody has scored yet this week.";
 
         var leaders = Weekly.WeekWinners(standings);
-        return StandingsTable(title, standings, leaders, names, leaders.Count > 0 ? "-# * leading the week" : null);
+        var notes = new List<string>();
+        if (leaders.Count > 0) notes.Add("* leading the week");
+        if (standings.Any(e => e.Streak >= MinStreakShown)) notes.Add($"{StreakEmoji} = ranked streak of right guesses");
+        return StandingsTable(title, standings, leaders, names, notes.Count > 0 ? "-# " + string.Join(" · ", notes) : null, showStreaks: true);
     }
 
     /// <summary>A week's standings as a code-block table, best first, with * marking the leaders.</summary>
     private static string StandingsTable(string title, IReadOnlyList<StandingEntry> standings, IReadOnlyList<StandingEntry> leaders,
-        IReadOnlyDictionary<ulong, string> names, string? note)
+        IReadOnlyDictionary<ulong, string> names, string? note, bool showStreaks = false)
     {
-        string Row(string mark, string rank, string name, string points, string wins) =>
-            $"{mark}{rank,2}  {name,-NameWidth}  {points,4}  {wins,4}".TrimEnd();
+        // The streak goes last, so a row without one keeps the other columns lined up.
+        string Row(string mark, string rank, string name, string points, string wins, string streak) =>
+            $"{mark}{rank,2}  {name,-NameWidth}  {points,4}  {wins,4}  {streak}".TrimEnd();
 
         var rows = standings.Select((e, i) =>
-            Row(leaders.Contains(e) ? "*" : " ", (i + 1).ToString(), ShortName(names, e.UserId), e.Points.ToString(), e.Wins.ToString())).ToList();
-        return Table(title, Row(" ", "#", "Player", "Pts", "Wins"), rows, note);
+            Row(leaders.Contains(e) ? "*" : " ", (i + 1).ToString(), ShortName(names, e.UserId), e.Points.ToString(), e.Wins.ToString(),
+                showStreaks ? StreakCell(e.Streak) : "")).ToList();
+        return Table(title, Row(" ", "#", "Player", "Pts", "Wins", showStreaks ? "Streak" : ""), rows, note);
     }
 
     /// <summary>The all-time standings for <c>/turf all-time</c>: trophies and the ranked and regular win/loss record.</summary>
@@ -535,18 +551,22 @@ public static class MessageText
         if (entries.Count == 0) return $"{title}\nNo round has been revealed yet.";
 
         string Row(string rank, string name, string trophies, string ranked, string regular) =>
-            $"{rank,3}  {name,-NameWidth} {trophies,2}  {ranked,-12}  {regular}".TrimEnd();
+            $"{rank,3}  {name,-NameWidth} {trophies,2}  {ranked,-RecordCellWidth}  {regular}".TrimEnd();
 
         var rows = entries.Select((e, i) =>
             Row((i + 1).ToString(), ShortName(names, e.UserId), e.Trophies.ToString(),
-                RecordCell(e.RankedWins, e.RankedLosses), RecordCell(e.RegularWins, e.RegularLosses))).ToList();
+                RecordCell(e.RankedWins, e.RankedLosses, e.RankedStreak), RecordCell(e.RegularWins, e.RegularLosses, e.RegularStreak))).ToList();
         return Table(title, Row("#", "Player", "Tr", "Ranked", "Regular"), rows,
-            "-# Tr = weekly trophies · W-L = right-wrong guesses, with the win rate");
+            $"-# Tr = weekly trophies · W-L = right-wrong guesses, with the win rate · {StreakEmoji} = current streak of right guesses");
     }
 
-    /// <summary>"6W-2L   75%", or "-" for a player who never played that kind.</summary>
-    public static string RecordCell(int wins, int losses) =>
-        wins + losses == 0 ? "-" : $"{wins}W-{losses}L".PadRight(7) + $"{100 * wins / (wins + losses)}%".PadLeft(5);
+    /// <summary>Width of a record cell: "6W-2L   75%" plus room for " 12🔥" (the emoji takes two characters).</summary>
+    private const int RecordCellWidth = 17;
+
+    /// <summary>"6W-2L   75% 3🔥" (the streak only when it's worth showing), or "-" for a player who never played that kind.</summary>
+    public static string RecordCell(int wins, int losses, int streak = 0) =>
+        wins + losses == 0 ? "-"
+            : $"{wins}W-{losses}L".PadRight(7) + $"{100 * wins / (wins + losses)}%".PadLeft(5) + (streak >= MinStreakShown ? $" {streak}{StreakEmoji}" : "");
 
     /// <summary>
     /// The name to show for a player: their latest known user name, cut to <see cref="NameWidth"/> characters

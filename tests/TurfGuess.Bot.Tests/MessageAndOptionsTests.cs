@@ -38,12 +38,12 @@ public class MessageTextTests
     [Fact]
     public void Reveal_lists_losers_with_their_lost_points_and_the_top_three_standings()
     {
-        var standings = new List<StandingEntry> { new(1, 14, 5), new(2, 11, 4), new(3, 9, 5), new(4, 2, 1) };
+        var standings = new List<StandingEntry> { new(1, 14, 5, Streak: 3), new(2, 11, 4, Streak: 1), new(3, 9, 5), new(4, 2, 1) };
         var text = MessageText.Reveal(Round(),
             Summary(1, 2, [Out(1, 6, bet: true)], [Out(5, -3, bet: true), Out(6, 0), Out(7, 0, bet: true)], standings), maxListed: 50);
 
         Assert.Contains("**Losers (3):** 🎲<@5> (−3), <@6> (~), 🎲<@7> (~)", text);
-        Assert.Contains("**Week 46 standings**\n1. 🏆 <@1> 14 pts · 5 wins\n2. <@2> 11 pts · 4 wins\n3. <@3> 9 pts · 5 wins", text);
+        Assert.Contains("**Week 46 standings**\n1. 🏆 <@1> 14 pts · 5 wins · 3🔥 streak\n2. <@2> 11 pts · 4 wins\n3. <@3> 9 pts · 5 wins", text);
         Assert.DoesNotContain("<@4>", text); // only the top three
     }
 

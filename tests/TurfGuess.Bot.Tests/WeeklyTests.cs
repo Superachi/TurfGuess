@@ -202,7 +202,7 @@ public class WeeklyRoundTests
         Assert.Equal([new PlayerOutcome(1, true, 2 * points), new PlayerOutcome(2, false, points)], summary.Winners);
         // Cy and Dee bet and lost, but had no points yet this week, so there was nothing to lose.
         Assert.Equal([new PlayerOutcome(3, true, 0), new PlayerOutcome(4, true, 0)], summary.Losers);
-        Assert.Equal([new StandingEntry(1, 2 * points, 1), new StandingEntry(2, points, 1), new StandingEntry(3, 0, 0), new StandingEntry(4, 0, 0)], summary.Standings);
+        Assert.Equal([new StandingEntry(1, 2 * points, 1, Streak: 1), new StandingEntry(2, points, 1, Streak: 1), new StandingEntry(3, 0, 0), new StandingEntry(4, 0, 0)], summary.Standings);
     }
 
     [Fact]
@@ -303,6 +303,7 @@ public class WeeklyLoopSimulationTests
         var players = new ulong[] { 1, 2, 3, 4 };
         var score = new Dictionary<ulong, int>();
         var wins = new Dictionary<ulong, int>();
+        var streak = new Dictionary<ulong, int>();
         var trophies = players.ToDictionary(p => p, _ => 0);
         int summariesExpected = 0;
         int lastWeek = 0;
@@ -340,6 +341,7 @@ public class WeeklyLoopSimulationTests
                 int raw = correct ? (betOn ? 2 * points : points) : (betOn ? -points : 0);
                 score[p] = Math.Max(0, score.GetValueOrDefault(p) + raw);
                 if (correct) wins[p] = wins.GetValueOrDefault(p) + 1;
+                streak[p] = correct ? streak.GetValueOrDefault(p) + 1 : 0;
             }
 
             await env.Rounds.AdvanceAsync(At(monday.AddDays(day), 9), default);
@@ -347,7 +349,7 @@ public class WeeklyLoopSimulationTests
             var (_, reveal) = env.Channel.Reveals.Last();
             var expected = score.Keys
                 .OrderByDescending(p => score[p]).ThenByDescending(p => wins.GetValueOrDefault(p)).ThenBy(p => p)
-                .Select(p => new StandingEntry(p, score[p], wins.GetValueOrDefault(p))).ToList();
+                .Select(p => new StandingEntry(p, score[p], wins.GetValueOrDefault(p), streak.GetValueOrDefault(p))).ToList();
             Assert.Equal(expected, reveal.Standings);
             Assert.True(reveal.Standings.All(s => s.Points >= 0));
             Assert.Equal(summariesExpected, env.Channel.WeekSummaries.Count);

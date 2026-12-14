@@ -29,6 +29,9 @@ public sealed class VoteService(RoundRepository repo, ScoreRepository scores, Bo
             return VoteResult.Closed;
         }
 
+        if (previous is not null && previous.ChoiceSide != side)
+            repo.AddChange(roundId, (long)userId);
+
         var round = repo.Get(roundId);
         string team = round is null ? SideCodec.Format(side) : round.TeamName(side);
         if (previous is null)
@@ -63,10 +66,17 @@ public sealed class VoteService(RoundRepository repo, ScoreRepository scores, Bo
             return null;
         }
 
+        // Setting a bet before the first vote is making a choice, not changing one.
+        if (repo.GetVote(roundId, (long)userId) is not null)
+            repo.AddChange(roundId, (long)userId);
+
         logger.LogInformation("Round {RoundId}: {UserName} ({UserId}) turned their bet {State}.", roundId, userName, userId, bet.Value ? "on" : "off");
         VoteRecorded?.Invoke(roundId);
         return bet;
     }
+
+    /// <summary>Notes that a player used the info button (counts towards the Strategist highlight).</summary>
+    public void InfoChecked(long roundId, ulong userId) => repo.MarkInfoChecked(roundId, (long)userId);
 
     /// <summary>Parses a button id like "vote:12:left".</summary>
     public static bool TryParseButton(string roundIdText, string sideText, out long roundId, out Side side)

@@ -46,6 +46,9 @@ public sealed class Database
         AddColumnIfMissing(c, "rounds", "started_by", "INTEGER NOT NULL DEFAULT 0");
         AddColumnIfMissing(c, "rounds", "reminder_sent", "INTEGER NOT NULL DEFAULT 0");
 
+        // When the vote was first cast; voted_at moves with every change. Older votes keep NULL.
+        AddColumnIfMissing(c, "votes", "first_voted_at", "INTEGER");
+
         // Displayed round count, separate for each kind. Existing rounds are numbered in id order within their kind.
         AddColumnIfMissing(c, "rounds", "number", "INTEGER NOT NULL DEFAULT 0");
         c.Execute("UPDATE rounds SET number = (SELECT COUNT(*) FROM rounds r2 WHERE r2.kind = rounds.kind AND r2.id <= rounds.id) WHERE number = 0;");
@@ -129,6 +132,22 @@ public sealed class Database
         CREATE TABLE IF NOT EXISTS settings (
             key   TEXT PRIMARY KEY,
             value TEXT NOT NULL
+        );
+
+        -- What a player did besides voting, for the weekly highlights: how often they changed their
+        -- team or bet, and whether they used the info button.
+        CREATE TABLE IF NOT EXISTS round_activity (
+            round_id     INTEGER NOT NULL REFERENCES rounds (id),
+            user_id      INTEGER NOT NULL,
+            changes      INTEGER NOT NULL DEFAULT 0,
+            info_checked INTEGER NOT NULL DEFAULT 0,
+            PRIMARY KEY (round_id, user_id)
+        );
+
+        -- Posted reminders, so reactions on them can be counted.
+        CREATE TABLE IF NOT EXISTS reminder_messages (
+            message_id INTEGER PRIMARY KEY,
+            round_id   INTEGER NOT NULL REFERENCES rounds (id)
         );
 
         CREATE TABLE IF NOT EXISTS closed_weeks (

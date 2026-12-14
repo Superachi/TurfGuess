@@ -228,6 +228,7 @@ public sealed class RoundService(
         int minutesLeft = Math.Max(1, (int)Math.Ceiling((round.RevealAtTime - now).TotalMinutes));
         var (left, right) = repo.CountVotesBySide(round.Id);
         var id = await channel.PostReminderAsync(round, minutesLeft, left, right, repo.GetPreviousRankedTurnout(round.Id), ct);
+        repo.AddReminderMessage(round.Id, (long)id);
         logger.LogInformation("Round {RoundId}: posted the reminder (message {MessageId}), {Minutes} minutes before the reveal.", round.Id, id, minutesLeft);
         return minutesLeft;
     }
@@ -468,7 +469,8 @@ public sealed class RoundService(
             {
                 var standings = scores.Standings(week);
                 var winners = Weekly.WeekWinners(standings);
-                string? text = MessageText.WeekSummary(week, standings, scores.LatestNames(standings.Select(s => s.UserId)));
+                var highlights = winners.Count > 0 ? await HighlightsAsync(week, ct) : [];
+                string? text = MessageText.WeekSummary(week, standings, scores.LatestNames(standings.Select(s => s.UserId)), highlights);
                 if (text is not null)
                 {
                     using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
@@ -484,6 +486,43 @@ public sealed class RoundService(
                 logger.LogWarning(ex, "Posting the summary of the week of {Week} failed or timed out; it will be retried after the next reveal.", week);
                 return;
             }
+        }
+    }
+
+    // Short, because the game waits for it.
+    private static readonly TimeSpan ReactionTimeout = TimeSpan.FromSeconds(15);
+
+    /// <summary>
+    /// The awards shown in a week's summary. They are extra: when something goes wrong it is logged and the
+    /// summary goes out without them (or without the one for reactions).
+    /// </summary>
+    private async Task<IReadOnlyList<Highlight>> HighlightsAsync(string week, CancellationToken ct)
+    {
+        try
+        {
+            var zone = options.Game.ParsedTimeZone;
+            IReadOnlyDictionary<ulong, int> reactions = new Dictionary<ulong, int>();
+            try
+            {
+                // Two weeks back is enough to find the last reveal before this week.
+                var since = new DateTimeOffset(DateTime.ParseExact(week, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), TimeSpan.Zero).AddDays(-14);
+                var messages = Highlights.ReactionMessages(scores.RankedMessagesSince(since), week, zone);
+                using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                timeout.CancelAfter(ReactionTimeout);
+                reactions = await channel.CountReactionsAsync(messages, timeout.Token);
+            }
+            catch (Exception ex) when (!ct.IsCancellationRequested)
+            {
+                logger.LogWarning(ex, "Week of {Week}: couldn't read the reactions; leaving that award out.", week);
+            }
+
+            var eligible = Highlights.Eligible(scores.WeekVotes(week), scores.WeekActivities(week), reactions, zone);
+            return Highlights.Pick(eligible, week);
+        }
+        catch (Exception ex) when (!ct.IsCancellationRequested)
+        {
+            logger.LogWarning(ex, "Week of {Week}: couldn't work out the highlights; posting the summary without them.", week);
+            return [];
         }
     }
 

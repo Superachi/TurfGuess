@@ -20,6 +20,26 @@ Status: implemented on this branch (not yet merged). Trophies are tallied but no
 - A **streak** is the number of correct guesses in a row: +1 for a correct guess, back to 0 for a wrong one. Rounds a player skips don't change it, and it carries over between weeks. Ranked and regular battles have separate streaks. A streak is shown from 2 up (`3🔥 streak`). It is worked out from the stored votes and round winners, not kept as a separate counter.
 - Trophies (weeks won) are tallied and stored, but **not displayed yet**.
 
+## Highlights
+
+The weekly summary also shows up to three awards, drawn at random from those that have a winner that week. Only ranked rounds count, and only players who voted that week can win one.
+
+| Award | Goes to the player who… | Reason in the post |
+|---|---|---|
+| Speedster | voted fastest on average (first vote, from when the round was posted), and voted all 7 days | fastest to vote |
+| Thinker | voted slowest on average, and voted all 7 days | took the most time |
+| Calculated Gambler | bet the fewest times, of those who voted on at least 4 days; automatic bets count | bet the least |
+| Strategist | used ℹ️ on the most rounds | checked ℹ️ the most |
+| Analyst | switched team, or pressed 🎲 after voting, the most | changed their mind the most |
+| Risk Taker | lost the most points on bets | lost the most on bets |
+| Sniper | ended the week on the longest streak (2 or more), counting only this week's rounds | longest streak this week |
+| Expressive | put the most reactions on the bot's round, reminder and reveal messages | reacted the most |
+
+- Speedster and Thinker need at least two players who voted all 7 days (Monday to Sunday).
+- Two tied players share an award. With three or more tied it isn't drawn; Calculated Gambler isn't drawn on any tie.
+- Each emoji on each message counts once. The week's last reveal is posted seconds before the summary, so reactions on it count for the next week.
+- The draw follows from the week, so a retried summary shows the same awards. When reactions can't be read, only Expressive is left out; the summary is never held back for the awards.
+
 ## Messages
 
 ### Round message (voting open)
@@ -67,6 +87,10 @@ Posted right **after** the last reveal of a week (day 7/7, the Sunday reveal), b
 ```
 🏁 Week 46 is over!
 🏆 @Ann wins with 41 pts and 17 wins.
+
+✨ Highlights
+🥇 Speedster @Bo · fastest to vote
+🥇 Sniper @Ann and @Cy · longest streak this week
 
 📊 Final standings
   #  Player   Pts  Wins

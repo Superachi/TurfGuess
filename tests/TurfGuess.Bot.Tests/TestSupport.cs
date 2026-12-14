@@ -107,6 +107,17 @@ public sealed class FakeChannel : IRoundChannel
     public List<(long RoundId, RevealSummary Summary)> Reveals { get; } = [];
     public HashSet<long> ClosedRounds { get; } = [];
     public List<string> WeekSummaries { get; } = [];
+
+    public Dictionary<ulong, int> Reactions { get; } = [];
+    public List<BotMessage> ReactionReads { get; } = [];
+    public bool FailReactions { get; set; }
+
+    public Task<IReadOnlyDictionary<ulong, int>> CountReactionsAsync(IReadOnlyList<BotMessage> messages, CancellationToken ct)
+    {
+        if (FailReactions) throw new InvalidOperationException("no access");
+        ReactionReads.AddRange(messages);
+        return Task.FromResult<IReadOnlyDictionary<ulong, int>>(Reactions);
+    }
     public List<(long RoundId, IReadOnlyList<Voter> Voters)> VoterUpdates { get; } = [];
     public Dictionary<long, IReadOnlyList<Voter>?> ClosedWithVoters { get; } = [];
 

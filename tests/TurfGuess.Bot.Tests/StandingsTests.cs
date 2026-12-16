@@ -121,6 +121,9 @@ public class StandingsTests
         Assert.Contains("🧊 = ranked streak of wrong guesses", table);
         Assert.DoesNotContain("🔥", table);
 
+        string both = MessageText.WeeklyStandings("2026-11-09", [new(1, 14, 5, Streak: 2), new(2, 11, 4, Streak: -2)], names);
+        Assert.Contains("🔥 = ranked streak of right guesses · 🧊 = ranked streak of wrong guesses", both);
+
         var all = MessageText.AllTimeStandings([new AllTimeEntry(1, 0, 2, 8, 5, 5, RankedStreak: -4, RegularStreak: 2)], names);
         Assert.Contains("4🧊", all);
         Assert.Contains("2🔥", all);

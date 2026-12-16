@@ -85,7 +85,7 @@ public static class Highlights
             .Select(p => (p.Key, (double)p.Value.Where(v => v.Bet && !v.Correct).Sum(v => -v.Delta)))
             .Where(x => x.Item2 > 0));
 
-        // The streak a player ends the week with, counting only this week's rounds. Skipped rounds don't break it.
+        // The win streak a player ends the week with, counting only this week's rounds. Skipped rounds don't break it.
         Add(Award.Sniper, players
             .Select(p => (p.Key, (double)Enumerable.Reverse(p.Value).TakeWhile(v => v.Correct).Count()))
             .Where(x => x.Item2 >= MessageText.MinStreakShown));

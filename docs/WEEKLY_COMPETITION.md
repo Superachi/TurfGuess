@@ -32,7 +32,7 @@ The weekly summary also shows up to three awards, drawn at random from those tha
 | Strategist | used ℹ️ on the most rounds | checked ℹ️ the most |
 | Analyst | switched team, or pressed 🎲 after voting, the most | changed their mind the most |
 | Risk Taker | lost the most points on bets | lost the most on bets |
-| Sniper | ended the week on the longest streak (2 or more), counting only this week's rounds | longest win streak this week |
+| Sniper | ended the week on the longest win streak (2 or more), counting only this week's rounds | longest win streak this week |
 | Expressive | put the most reactions on the bot's round, reminder and reveal messages | reacted the most |
 
 - Speedster and Thinker need at least two players who voted all 7 days (Monday to Sunday).

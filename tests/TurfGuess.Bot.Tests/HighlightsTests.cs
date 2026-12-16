@@ -142,7 +142,7 @@ public class HighlightRulesTests
 
         Assert.True(text.Length <= MessageText.DiscordMessageLimit, $"{text.Length} characters");
         Assert.Contains($"✨ **Highlights**\n🥇 **Speedster** <@{big}> · fastest to vote\n", text);
-        Assert.Contains($"🥇 **Sniper** <@{big}> and <@{big + 1}> · longest streak this week\n\n📊 **Final standings**", text);
+        Assert.Contains($"🥇 **Sniper** <@{big}> and <@{big + 1}> · longest win streak this week\n\n📊 **Final standings**", text);
         Assert.DoesNotContain("Highlights", MessageText.WeekSummary(Week, standings, names)!);
     }
 }

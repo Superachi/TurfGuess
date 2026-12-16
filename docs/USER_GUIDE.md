@@ -52,8 +52,8 @@ Every round has a difficulty rank from C (easiest) to X (hardest), worth 1 to 5 
 - **Your weekly score never drops below 0**, so you can always catch up.
 - The reveal lists every voter on their own line under **Victory** or **Defeat**, like `🏆🎲@Ann · 7p [+4] · 3🔥`: points this week, what this round changed (🎲 marks a bet, `±0` means no change) and the streak. 🏆 marks the week's leader. The footer of a ranked round says which week and day it is, like `Round #5 (week 47, day 2/7)`.
 - **Weeks run Monday to Monday** in the game's time zone (`Game:TimeZone`). Right after the last reveal of a week (day 7/7), the bot announces that week's winner (the most points, then the most wins, i.e. correct guesses) with the final standings of everyone who scored. Players still tied all win. Everyone starts the new week at 0.
-- **Highlights:** the weekly announcement also shows up to three random awards, such as Speedster (fastest to vote), Sniper (longest streak this week) or Expressive (most reactions on the bot's messages). See [the full list](WEEKLY_COMPETITION.md#highlights).
-- **Streaks:** guess right and your streak goes up by one; guess wrong and it drops back to 0. Rounds you skip don't count either way. Once you're on 2 or more in a row, the standings show it, like `3🔥 streak`. Ranked and regular battles each keep their own streak, and a streak carries over from one week to the next. The reveal and `/turf standings` show your ranked streak (on the reveal as just `3🔥`); `/turf all-time` shows both.
+- **Highlights:** the weekly announcement also shows up to three random awards, such as Speedster (fastest to vote), Sniper (longest win streak this week) or Expressive (most reactions on the bot's messages). See [the full list](WEEKLY_COMPETITION.md#highlights).
+- **Streaks:** right guesses in a row build a win streak (🔥), wrong guesses in a row a loss streak (🧊); one guess the other way ends it. Rounds you skip don't count either way. Once you're on 2 or more in a row, the standings show it, like `3🔥` or `3🧊`. Ranked and regular battles each keep their own streak, and a streak carries over from one week to the next. The reveal and `/turf standings` show your ranked streak (on the reveal as just `3🔥`); `/turf all-time` shows both.
 
 ### Reading an arena
 
@@ -250,8 +250,8 @@ The reveal lists who guessed right and wrong, with no points and no standings.
 
 | Command | What it does |
 |---|---|
-| `/turf standings` | Shows this week's standings, with ranked win streaks of 2 or more (only you see it). |
-| `/turf all-time` | Shows every player's weekly trophies and their ranked and regular battle record: wins–losses and win rate, plus current win streaks of 2 or more (only you see it). |
+| `/turf standings` | Shows this week's standings, with ranked win and loss streaks of 2 or more (only you see it). |
+| `/turf all-time` | Shows every player's weekly trophies and their ranked and regular battle record: wins–losses and win rate, plus current win and loss streaks of 2 or more (only you see it). |
 | `/turf subscribe` | Result DMs are on by default; use this to turn them back on after opting out. After every round (ranked or regular) you voted in, the bot sends you a private DM with the essentials: right or wrong, the paint result, your pick, whether you bet and your points. The message stands on its own, so it still makes sense if the round message is later changed or deleted. When you subscribe again, the bot sends a test DM right away and warns you if it can't reach you (allow direct messages from server members). |
 | `/turf unsubscribe` | Opts you out of the messages. |
 

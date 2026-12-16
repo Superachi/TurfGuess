@@ -37,8 +37,8 @@ public class StandingsTests
 
         var all = env.Scores.AllTime();
 
-        Assert.Equal(new AllTimeEntry(1, 0, 1, 0, 0, 1, RankedStreak: 1, RegularStreak: 0), all.Single(e => e.UserId == 1));
-        Assert.Equal(new AllTimeEntry(2, 0, 0, 1, 1, 0, RankedStreak: 0, RegularStreak: 1), all.Single(e => e.UserId == 2));
+        Assert.Equal(new AllTimeEntry(1, 0, 1, 0, 0, 1, RankedStreak: 1, RegularStreak: -1), all.Single(e => e.UserId == 1));
+        Assert.Equal(new AllTimeEntry(2, 0, 0, 1, 1, 0, RankedStreak: -1, RegularStreak: 1), all.Single(e => e.UserId == 2));
     }
 
     /// <summary>
@@ -63,7 +63,7 @@ public class StandingsTests
     }
 
     [Fact]
-    public void A_streak_counts_correct_guesses_in_a_row_and_a_wrong_guess_resets_it()
+    public void A_streak_counts_guesses_with_the_same_outcome_in_a_row()
     {
         using var env = new TestEnvironment();
         Play(env, RoundKind.Ranked, 200, [(1, true), (2, true), (3, true), (4, true)]);
@@ -76,7 +76,7 @@ public class StandingsTests
         Assert.Equal(4, streaks[1]);
         Assert.Equal(1, streaks[2]);            // reset in round 3, right again in round 4
         Assert.Equal(2, streaks[3]);            // skipping round 2 doesn't break it
-        Assert.False(streaks.ContainsKey(4));   // wrong last: currently 0
+        Assert.Equal(-1, streaks[4]);           // wrong last: the win streak is gone
         Assert.False(streaks.ContainsKey(5));   // never voted
     }
 
@@ -90,9 +90,44 @@ public class StandingsTests
         Play(env, RoundKind.Regular, 350, [(1, false)]);   // a wrong regular guess doesn't touch the ranked streak
 
         Assert.Equal(2, env.Scores.Streaks(RoundKind.Ranked, [1])[1]);
-        Assert.False(env.Scores.Streaks(RoundKind.Regular, [1]).ContainsKey(1));
+        Assert.Equal(-1, env.Scores.Streaks(RoundKind.Regular, [1])[1]);
         var entry = env.Scores.AllTime().Single();
-        Assert.Equal((2, 0), (entry.RankedStreak, entry.RegularStreak));
+        Assert.Equal((2, -1), (entry.RankedStreak, entry.RegularStreak));
+    }
+
+    [Fact]
+    public void Wrong_guesses_in_a_row_build_a_loss_streak_until_a_right_one()
+    {
+        using var env = new TestEnvironment();
+        long week = 7 * 24 * 3600;
+        Play(env, RoundKind.Ranked, 200, [(1, false), (2, false)]);
+        Play(env, RoundKind.Ranked, 300, [(2, false)]);                    // user 1 skips this one
+        Play(env, RoundKind.Ranked, 200 + week, [(1, false), (2, true)]);  // a week later
+
+        var streaks = env.Scores.Streaks(RoundKind.Ranked, [1, 2]);
+
+        Assert.Equal(-2, streaks[1]);           // carries over skipped rounds and weeks
+        Assert.Equal(1, streaks[2]);            // a right guess ends the loss streak
+    }
+
+    [Fact]
+    public void Loss_streaks_show_from_two_in_a_row_with_their_own_legend()
+    {
+        var names = new Dictionary<ulong, string> { [1] = "Ann", [2] = "Bo" };
+
+        string table = MessageText.WeeklyStandings("2026-11-09", [new(1, 14, 5, Streak: -3), new(2, 11, 4, Streak: -1)], names);
+        Assert.Contains("14     5  3🧊", table);
+        Assert.DoesNotContain("1🧊", table);
+        Assert.Contains("🧊 = ranked streak of wrong guesses", table);
+        Assert.DoesNotContain("🔥", table);
+
+        var all = MessageText.AllTimeStandings([new AllTimeEntry(1, 0, 2, 8, 5, 5, RankedStreak: -4, RegularStreak: 2)], names);
+        Assert.Contains("4🧊", all);
+        Assert.Contains("2🔥", all);
+        Assert.Contains("🔥 / 🧊 = current streak of right / wrong guesses", all);
+
+        Assert.Equal("2W-8L    20% 12🧊", MessageText.RecordCell(2, 8, -12));
+        Assert.Equal("2W-8L    20%", MessageText.RecordCell(2, 8, -1));
     }
 
     [Fact]

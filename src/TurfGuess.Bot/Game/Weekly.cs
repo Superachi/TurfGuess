@@ -4,7 +4,7 @@ using TurfGuess.Core.Grid;
 namespace TurfGuess.Bot.Game;
 
 /// <summary>
-/// A player's place in a week's standings. <see cref="Streak"/> is their current run of correct ranked guesses,
+/// A player's place in a week's standings. <see cref="Streak"/> is their current run of correct (positive) or wrong (negative) ranked guesses,
 /// only filled in where standings are shown (see <c>ScoreRepository.WithStreaks</c>).
 /// </summary>
 public sealed record StandingEntry(ulong UserId, int Points, int Wins, int Streak = 0);

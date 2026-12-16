@@ -202,7 +202,7 @@ public class WeeklyRoundTests
         Assert.Equal([new PlayerOutcome(1, true, 2 * points), new PlayerOutcome(2, false, points)], summary.Winners);
         // Cy and Dee bet and lost, but had no points yet this week, so there was nothing to lose.
         Assert.Equal([new PlayerOutcome(3, true, 0), new PlayerOutcome(4, true, 0)], summary.Losers);
-        Assert.Equal([new StandingEntry(1, 2 * points, 1, Streak: 1), new StandingEntry(2, points, 1, Streak: 1), new StandingEntry(3, 0, 0), new StandingEntry(4, 0, 0)], summary.Standings);
+        Assert.Equal([new StandingEntry(1, 2 * points, 1, Streak: 1), new StandingEntry(2, points, 1, Streak: 1), new StandingEntry(3, 0, 0, Streak: -1), new StandingEntry(4, 0, 0, Streak: -1)], summary.Standings);
     }
 
     [Fact]
@@ -369,7 +369,7 @@ public class WeeklyLoopSimulationTests
                 int raw = correct ? (betOn ? 2 * points : points) : (betOn ? -points : 0);
                 score[p] = Math.Max(0, score.GetValueOrDefault(p) + raw);
                 if (correct) wins[p] = wins.GetValueOrDefault(p) + 1;
-                streak[p] = correct ? streak.GetValueOrDefault(p) + 1 : 0;
+                streak[p] = correct ? Math.Max(streak.GetValueOrDefault(p), 0) + 1 : Math.Min(streak.GetValueOrDefault(p), 0) - 1;
             }
 
             await env.Rounds.AdvanceAsync(At(monday.AddDays(day), 9), default);

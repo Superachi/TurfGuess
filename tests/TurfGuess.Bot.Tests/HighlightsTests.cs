@@ -99,6 +99,7 @@ public class HighlightRulesTests
         ]);
         Assert.Equal([2UL], Winners(found, Award.Sniper));
         Assert.Null(Winners(Eligible([Vote(1, 1), Vote(1, 2, true)]), Award.Sniper));
+        Assert.Null(Winners(Eligible([Vote(1, 1), Vote(1, 2)]), Award.Sniper));       // wrong guesses don't count
     }
 
     [Fact]

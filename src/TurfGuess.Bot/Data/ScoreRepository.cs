@@ -113,9 +113,9 @@ public sealed class ScoreRepository(Database db)
     }
 
     /// <summary>
-    /// The current win streak of each of the given players in ranked or regular rounds: how many of their
-    /// most recent votes in a row were correct. Rounds they skipped neither add to nor break it, and a
-    /// wrong guess resets it to 0. Worked out from the votes, so it covers every revealed round and never
+    /// The current streak of each of the given players in ranked or regular rounds: how many of their most
+    /// recent votes in a row were correct (positive) or wrong (negative). Rounds they skipped neither add to
+    /// nor break it, and players who never voted are left out. Worked out from the votes, so it covers every revealed round and never
     /// drifts. A round that is being revealed right now isn't marked done yet, so pass its id as
     /// <paramref name="includeRoundId"/> to count it.
     /// </summary>
@@ -126,7 +126,7 @@ public sealed class ScoreRepository(Database db)
         if (ids.Count == 0) return streaks;
 
         using var c = db.Open();
-        // Newest round first; each player's streak is the run of correct guesses before their first wrong one.
+        // Newest round first; each player's streak is the run of guesses with the same outcome as their latest.
         var rows = c.Query<(long UserId, long Correct)>("""
             SELECT v.user_id AS UserId, (v.choice = r.winner) AS Correct
             FROM votes v
@@ -140,8 +140,10 @@ public sealed class ScoreRepository(Database db)
         foreach (var (userId, correct) in rows)
         {
             if (ended.Contains(userId)) continue;
-            if (correct == 0) { ended.Add(userId); continue; }
-            streaks[(ulong)userId] = streaks.GetValueOrDefault((ulong)userId) + 1;
+            int step = correct != 0 ? 1 : -1;
+            int run = streaks.GetValueOrDefault((ulong)userId);
+            if (run * step < 0) { ended.Add(userId); continue; }
+            streaks[(ulong)userId] = run + step;
         }
         return streaks;
     }

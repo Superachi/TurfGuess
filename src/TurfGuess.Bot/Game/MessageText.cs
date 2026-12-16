@@ -489,13 +489,16 @@ public static class MessageText
         _ => "~",
     };
 
-    /// <summary>Streaks shorter than this many correct guesses in a row aren't worth showing.</summary>
+    /// <summary>Streaks shorter than this many right or wrong guesses in a row aren't worth showing.</summary>
     public const int MinStreakShown = 2;
 
     public const string StreakEmoji = "🔥";
 
-    /// <summary>"3🔥" for a streak worth showing, otherwise empty.</summary>
-    private static string StreakCell(int streak) => streak >= MinStreakShown ? $"{streak}{StreakEmoji}" : "";
+    public const string LossStreakEmoji = "🧊";
+
+    /// <summary>"3🔥" for right guesses in a row, "3🧊" for wrong ones (a negative streak), empty when not worth showing.</summary>
+    private static string StreakCell(int streak) =>
+        Math.Abs(streak) < MinStreakShown ? "" : $"{Math.Abs(streak)}{(streak > 0 ? StreakEmoji : LossStreakEmoji)}";
 
     /// <summary>Most characters of a standings message; Discord allows 2000.</summary>
     private const int ListBudget = 1900;
@@ -513,6 +516,7 @@ public static class MessageText
         var notes = new List<string>();
         if (leaders.Count > 0) notes.Add("* leading the week");
         if (standings.Any(e => e.Streak >= MinStreakShown)) notes.Add($"{StreakEmoji} = ranked streak of right guesses");
+        if (standings.Any(e => e.Streak <= -MinStreakShown)) notes.Add($"{LossStreakEmoji} = ranked streak of wrong guesses");
         return StandingsTable(title, standings, leaders, names, notes.Count > 0 ? "-# " + string.Join(" · ", notes) : null, showStreaks: true);
     }
 
@@ -543,7 +547,7 @@ public static class MessageText
             Row((i + 1).ToString(), ShortName(names, e.UserId), e.Trophies.ToString(),
                 RecordCell(e.RankedWins, e.RankedLosses, e.RankedStreak), RecordCell(e.RegularWins, e.RegularLosses, e.RegularStreak))).ToList();
         return Table(title, Row("#", "Player", "Tr", "Ranked", "Regular"), rows,
-            $"-# Tr = weekly trophies · W-L = right-wrong guesses, with the win rate · {StreakEmoji} = current streak of right guesses");
+            $"-# Tr = weekly trophies · W-L = right-wrong guesses, with the win rate · {StreakEmoji} / {LossStreakEmoji} = current streak of right / wrong guesses");
     }
 
     /// <summary>Width of a record cell: "6W-2L   75%" plus room for " 12🔥" (the emoji takes two characters).</summary>
@@ -552,7 +556,7 @@ public static class MessageText
     /// <summary>"6W-2L   75% 3🔥" (the streak only when it's worth showing), or "-" for a player who never played that kind.</summary>
     public static string RecordCell(int wins, int losses, int streak = 0) =>
         wins + losses == 0 ? "-"
-            : $"{wins}W-{losses}L".PadRight(7) + $"{100 * wins / (wins + losses)}%".PadLeft(5) + (streak >= MinStreakShown ? $" {streak}{StreakEmoji}" : "");
+            : $"{wins}W-{losses}L".PadRight(7) + $"{100 * wins / (wins + losses)}%".PadLeft(5) + (StreakCell(streak) is { Length: > 0 } cell ? $" {cell}" : "");
 
     /// <summary>
     /// The name to show for a player: their latest known user name, cut to <see cref="NameWidth"/> characters
@@ -622,7 +626,7 @@ public static class MessageText
             Award.Strategist => ("Strategist", $"checked {InfoButtonEmoji} the most"),
             Award.Analyst => ("Analyst", "changed their mind the most"),
             Award.RiskTaker => ("Risk Taker", "lost the most on bets"),
-            Award.Sniper => ("Sniper", "longest streak this week"),
+            Award.Sniper => ("Sniper", "longest win streak this week"),
             Award.Expressive => ("Expressive", "reacted the most"),
             _ => throw new ArgumentOutOfRangeException(nameof(highlight), highlight.Award, "Unknown award."),
         };

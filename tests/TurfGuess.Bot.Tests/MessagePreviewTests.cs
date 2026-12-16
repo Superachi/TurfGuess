@@ -27,6 +27,9 @@ public class MessagePreviewTests
         Assert.Contains("wins!", text);
         Assert.Contains("Round #5 · Results", text);
         Assert.Contains("@Player1", text);           // mentions resolved
+        Assert.Contains("· 2🧊", text);              // loss streak in the reveal
+        Assert.Contains("1  2🧊", text);             // and in the standings
+        Assert.Contains("60% 3🧊", text);            // and in the all-time table
         Assert.DoesNotContain("<@", text);
         Assert.DoesNotContain("<t:", text);           // timestamps resolved
         Assert.Contains("in 15 hours", text);         // 17:00 UTC = 18:00 Amsterdam (UTC+1) -> 09:00 next day

@@ -17,7 +17,7 @@ Status: implemented on this branch (not yet merged). Trophies are tallied but no
 - A player's weekly score never goes below 0. A loss is capped at the current score.
 - A **win** is a correct guess. Wins are tallied per player per week.
 - Weekly winner: highest points. Tie: most wins. Still tied: everyone tied is a winner.
-- A **streak** is the number of correct guesses in a row: +1 for a correct guess, back to 0 for a wrong one. Rounds a player skips don't change it, and it carries over between weeks. Ranked and regular battles have separate streaks. A streak is shown from 2 up (`3🔥 streak`). It is worked out from the stored votes and round winners, not kept as a separate counter.
+- A **streak** is the number of correct (`3🔥`) or wrong (`3🧊`) guesses in a row; a guess with the other outcome starts a new streak. Rounds a player skips don't change it, and it carries over between weeks. Ranked and regular battles have separate streaks. A streak is shown from 2 up. It is worked out from the stored votes and round winners, not kept as a separate counter.
 - Trophies (weeks won) are tallied and stored, but **not displayed yet**.
 
 ## Highlights
@@ -32,7 +32,7 @@ The weekly summary also shows up to three awards, drawn at random from those tha
 | Strategist | used ℹ️ on the most rounds | checked ℹ️ the most |
 | Analyst | switched team, or pressed 🎲 after voting, the most | changed their mind the most |
 | Risk Taker | lost the most points on bets | lost the most on bets |
-| Sniper | ended the week on the longest streak (2 or more), counting only this week's rounds | longest streak this week |
+| Sniper | ended the week on the longest win streak (2 or more), counting only this week's rounds | longest win streak this week |
 | Expressive | put the most reactions on the bot's round, reminder and reveal messages | reacted the most |
 
 - Speedster and Thinker need at least two players who voted all 7 days (Monday to Sunday).
@@ -90,7 +90,7 @@ Posted right **after** the last reveal of a week (day 7/7, the Sunday reveal), b
 
 ✨ Highlights
 🥇 Speedster @Bo · fastest to vote
-🥇 Sniper @Ann and @Cy · longest streak this week
+🥇 Sniper @Ann and @Cy · longest win streak this week
 
 📊 Final standings
   #  Player   Pts  Wins

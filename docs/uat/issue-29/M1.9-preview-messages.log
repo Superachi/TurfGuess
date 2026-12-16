@@ -1,0 +1,354 @@
+Using launch settings from src\TurfGuess.Bot\Properties\launchSettings.json...
+Building...
+Sample round: seed 42, Silver vs Royal Blue, Silver wins with 50.67% of the painted floor.
+Mentions and timestamps are shown as Discord would display them (run with --raw for the markup).
+
+
+
+1. Round message (posted at the round time)
+───────────────────────────────────────────
+│ **⚓ Ranked Battle · Round #5**
+│ Which team do you think painted more? Cast your vote!
+│ 
+│ **Rank B**
+│ Worth 2 points · bet: win +4 / lose −2
+│ Results in 24 hours (17 December 2026 18:00).
+│ 
+│ No votes yet.
+│ [image: round_12.png]
+│ Round #5 (week 51, day 4/7) · 17 December 2026 18:00
+Buttons: [ 🤍 Silver ]  [ 💙 Royal Blue ]  [ 🎲 Bet ]  [ ℹ️ Info ]
+
+
+
+2. Vote confirmation (only the voter sees this)
+───────────────────────────────────────────────
+You voted 🤍 **Silver**. You can change your vote until the reveal.
+
+You voted 🤍 **Silver**. You can change your vote until the reveal.
+🎲 Your bet is on: win +4 / lose −2.
+
+
+
+2b. Pressing the Bet button (only the player sees this)
+───────────────────────────────────────────────────────
+🎲 Your bet is on: win +4 / lose −2 (your score can't drop below 0). Press Bet again to turn it off before the reveal.
+
+🎲 Your bet is on: win +4 / lose −2 (your score can't drop below 0). Press Bet again to turn it off before the reveal.
+A bet only counts if you vote for a team too.
+
+🎲 Your bet is off. A correct guess still earns +2, and a wrong one costs nothing.
+
+
+
+2c. Pressing the Info button (only the player sees this)
+────────────────────────────────────────────────────────
+Voted, bet on:
+**Your vote:** 🤍 **Silver**
+**Your bet:** 🎲 on · win +4 / lose −2
+You can change it until the reveal.
+
+Voted, no bet:
+**Your vote:** 💙 **Royal Blue**
+**Your bet:** off · a correct guess earns +2
+You can change it until the reveal.
+
+Not voted yet, bet on:
+**Your vote:** none yet
+**Your bet:** 🎲 on · win +4 / lose −2
+A bet only counts if you vote too.
+You can change it until the reveal.
+
+Not voted yet, no bet:
+**Your vote:** none yet
+**Your bet:** off · a correct guess earns +2
+You can change it until the reveal.
+
+
+
+3. Round message, live voter list (edited at most every 30 s)
+─────────────────────────────────────────────────────────────
+Which team do you think painted more? Cast your vote!
+
+**Rank B**
+Worth 2 points · bet: win +4 / lose −2
+Results in 24 hours (17 December 2026 18:00).
+
+**11 players have voted:** 🎲@Player1, @Player2, 🎲@Player3, @Player4, @Player5, @Player6, @Player7, @Player8, 🎲@Player9, @Player10, @Player11
+
+
+
+3b. "Now or never" reminder (posted automatically before the reveal, or by /turf-admin remind)
+────────────────────────────────────────────────────────────────────────
+**It's now or never!**
+- Ranked Battle #5 has 60 minutes left.
+- Nobody has voted yet.
+[**Vote now!**](https://discord.com/channels/1/2/3)  (nobody has voted yet)
+
+**It's now or never!**
+- Ranked Battle #5 has 60 minutes left.
+- 1 person has voted already.
+- Last time, 7 people voted. 43% were right.
+[**Vote now!**](https://discord.com/channels/1/2/3)  (one voter)
+
+**It's now or never!**
+- Ranked Battle #5 has 60 minutes left.
+- 8 people have voted already, with both colors favoured roughly equally.
+- Last time, 7 people voted. 43% were right.
+[**Vote now!**](https://discord.com/channels/1/2/3)  (an even vote)
+
+**It's now or never!**
+- Ranked Battle #5 has 60 minutes left.
+- 8 people have voted already, with one color favoured over another.
+- Last time, 7 people voted. 43% were right.
+[**Vote now!**](https://discord.com/channels/1/2/3)  (one color favoured)
+
+**It's now or never!**
+- Ranked Battle #5 has 15 minutes left.
+- 12 people have voted already, with one color favoured heavily.
+- Last time, 1 person voted, and they were right.
+[**Vote now!**](https://discord.com/channels/1/2/3)  (one color favoured heavily)
+
+
+
+4. Clicking after voting closed (only the clicker sees this)
+────────────────────────────────────────────────────────────
+Voting for this round is closed.
+
+
+
+5. Round message after the reveal
+─────────────────────────────────
+│ **⚓ Ranked Battle · Round #5**
+│ **Voting is closed.** The results are below.
+│ 
+│ **Rank B**
+│ Worth 2 points · bet: win +4 / lose −2
+│ 
+│ **11 players have voted:** 🎲@Player1, @Player2, 🎲@Player3, @Player4, @Player5, @Player6, @Player7, @Player8, 🎲@Player9, @Player10, @Player11
+│ [image: round_12.png]
+│ Round #5 (week 51, day 4/7) · 17 December 2026 18:00
+Buttons: [ 🤍 Silver ]  [ 💙 Royal Blue ]  [ 🎲 Bet ]  [ ℹ️ Info ]  (disabled)
+
+
+
+6. Reveal (embed in Silver's color #D2D7E0, no pings)
+─────────────────────────────────────────────────────
+│ ## 🤍 Silver wins!
+│ 🤍 47.8% · 💙 46.5% · (5.8% unpainted)
+│ 
+│ **Victory (🤍7)**
+│ 🏆🎲@Player1 · 14p [+4] · 3🔥
+│ @Player2 · 11p [+2]
+│ 🎲@Player3 · 11p [+4] · 2🔥
+│ @Player4 · 9p [+2]
+│ @Player5 · 7p [+2]
+│ @Player6 · 6p [+2] · 4🔥
+│ @Player7 · 4p [+2]
+│ 
+│ **Defeat (💙4)**
+│ @Player8 · 3p [±0] · 2🧊
+│ 🎲@Player9 · 2p [−2]
+│ @Player10 · 0p [±0]
+│ @Player11 · 0p [±0]
+│ [image: reveal_12.png]
+│ Round #5 · Results
+
+
+
+7. Weekly summary (posted right after the last reveal of a week, no pings)
+────────────────────────────────────────────────────────────────────────
+🏁 **Week 50 is over!**
+🏆 @Player1 wins with 14 pts and 5 wins.
+
+✨ **Highlights**
+🥇 **Speedster** @Player2 · fastest to vote
+🥇 **Sniper** @Player3 and @Player4 · longest win streak this week
+🥇 **Risk Taker** @Player5 · lost the most on bets
+
+📊 **Final standings**
+```
+  #  Player                     Pts  Wins
+* 1  Player1                     14     5
+  2  Player2                     11     4
+  3  TheLongestUsernameEve...    11     3
+  4  Player4                      9     5
+  5  Player5                      7     3
+  6  Player6                      6     3
+  7  Player7                      4     2
+  8  Player8                      3     1
+  9  Player9                      2     1
+```
+-# * week winner · A new week starts now.
+
+
+
+8. /turf battle (only the caller sees these replies)
+────────────────────────────────────────────────────
+🔫 Regular Battle started! Voting ends in 15 minutes.
+
+A Regular Battle is already running, so the command is disabled until it ends in 15 minutes.  (the command is disabled while a battle runs)
+
+🔫 A fresh Regular Battle is running! Voting ends in 15 minutes.
+Look at the previous Regular Battle message: https://discord.com/channels/1/2/3  (today's battle message was reset)
+
+
+
+9. Regular Battle message (15 minutes, not scored, no Bet button)
+─────────────────────────────────────────────────────────────────
+│ **🔫 Regular Battle · Round #3**
+│ Which team do you think painted more? Cast your vote!
+│ 
+│ Just for fun: no points!
+│ Votes are hidden
+│ Started by @Player1
+│ Results in 15 minutes (16 December 2026 18:37).
+│ 
+│ **11 players have voted:** @Player1, @Player2, @Player3, @Player4, @Player5, @Player6, @Player7, @Player8, @Player9, @Player10, @Player11
+│ [image: round_13.png]
+│ Regular Battle #3 · 16 December 2026 18:37
+Buttons: [ 🤍 Silver ]  [ 💙 Royal Blue ]  [ Reveal ]  [ ℹ️ Info ]
+
+
+
+9b. Regular Battle with show-votes (who voted for which team)
+─────────────────────────────────────────────────────────────
+│ **🔫 Regular Battle · Round #3**
+│ Which team do you think painted more? Cast your vote!
+│ 
+│ Just for fun: no points!
+│ Votes are public
+│ Started by @Player1
+│ Results in 15 minutes (16 December 2026 18:37).
+│ 
+│ 🤍 **Silver** (6): @Player1, @Player2, @Player3, @Player4, @Player5, @Player6
+│ 💙 **Royal Blue** (5): @Player7, @Player8, @Player9, @Player10, @Player11
+│ [image: round_13.png]
+│ Regular Battle #3 · 16 December 2026 18:37
+Buttons: [ 🤍 Silver ]  [ 💙 Royal Blue ]  [ Reveal ]  [ ℹ️ Info ]
+You voted 🤍 **Silver**. You can change your vote until the reveal.
+Your vote is public in this battle.
+
+Pressing Info (hidden votes / public votes):
+**Your vote:** 🤍 **Silver**
+You can change it until the reveal.
+
+**Your vote:** 🤍 **Silver**
+Your vote is public in this battle.
+You can change it until the reveal.
+
+
+
+10. Regular Battle reveal (no points, no weekly standings, no pings)
+────────────────────────────────────────────────────────────────────
+│ ## 🤍 Silver wins!
+│ 🤍 Silver **47.8%** · 💙 Royal Blue **46.5%** · 5.8% unpainted
+│ Votes: 🤍 7 · 💙 4
+│ 
+│ ✅ **Correct (7):** @Player1, @Player2, @Player3, @Player4, @Player5, @Player6, @Player7
+│ ❌ **Wrong (4):** @Player8, @Player9, @Player10, @Player11
+│ 🔫 Regular Battle · **Rank B** · no points awarded
+│ [image: reveal_13.png]
+│ Regular Battle #3 · Results
+Buttons: [ 🔁 Reset ]  (the reveal is written over the battle's own message)
+
+A Regular Battle is already running (ends in 15 minutes), so Reset is now a Reveal button on this message.  (pressing Reset while a battle runs)
+
+⏳ BATTLE TIME! Inklings are currently participating in battle. Please take cover and wait for the match to be over.  (Reset or /turf battle pressed while a battle is being drawn; the message shows a disabled [ Setting up… ] button meanwhile)
+
+
+
+11. /turf battle-reveal or the Reveal button (only the caller sees these replies)
+────────────────────────────────────────────────────────────────────────
+Revealing the Regular Battle now.
+
+Only the player who started this Regular Battle, or an admin, can reveal it early.
+
+There's no Regular Battle running right now.
+
+
+
+12. /turf subscribe and /turf unsubscribe (only the caller sees these replies)
+────────────────────────────────────────────────────────────────────────
+🔔 You're subscribed. After every round you voted in, I'll send you a private message with the result.
+
+🔔 You're subscribed, but I couldn't send you a message. Allow direct messages from server members (Server Settings → Privacy Settings), or the results can't reach you.  (when the test message couldn't be delivered)
+
+You're already getting result messages (that's the default). Use `/turf unsubscribe` to stop them.
+
+🔕 You're unsubscribed. No more result messages. Use `/turf subscribe` to get them again.
+
+You were already unsubscribed.
+
+
+
+13. Direct messages to subscribers
+──────────────────────────────────
+Right after subscribing:
+🔔 You're subscribed to round results again. This is where they'll show up.   (plain text)
+
+Ranked round, guessed right with a bet (card in the winner's color):
+│ **⚓ Ranked Battle · Round #5**   (color #D2D7E0)
+│ ✅ **You guessed right!**
+│ 🤍 **Silver won with 47.8%** vs. 💙 Royal Blue 46.5%
+│ 🎲 Bet on · +4 points
+│ [Go to the result in the server](link to message 1234567890)
+│ To stop these messages, press the button below or use /turf unsubscribe in the server.
+│ [ 🔕 Stop these messages ]   (after pressing: footer "You won't get these messages anymore. To get them again, press the button below or use /turf subscribe in the server." and [ 🔔 Turn them back on ])
+
+Ranked round, guessed wrong with a bet:
+│ **⚓ Ranked Battle · Round #5**   (color #D2D7E0)
+│ ❌ **You guessed wrong.**
+│ 🤍 **Silver won with 47.8%** vs. 💙 Royal Blue 46.5%
+│ 🎲 Bet on · −2 points
+│ [Go to the result in the server](link to message 1234567890)
+│ To stop these messages, press the button below or use /turf unsubscribe in the server.
+│ [ 🔕 Stop these messages ]   (after pressing: footer "You won't get these messages anymore. To get them again, press the button below or use /turf subscribe in the server." and [ 🔔 Turn them back on ])
+
+Ranked round, guessed wrong without a bet:
+│ **⚓ Ranked Battle · Round #5**   (color #D2D7E0)
+│ ❌ **You guessed wrong.**
+│ 🤍 **Silver won with 47.8%** vs. 💙 Royal Blue 46.5%
+│ No bet · no change in points
+│ [Go to the result in the server](link to message 1234567890)
+│ To stop these messages, press the button below or use /turf unsubscribe in the server.
+│ [ 🔕 Stop these messages ]   (after pressing: footer "You won't get these messages anymore. To get them again, press the button below or use /turf subscribe in the server." and [ 🔔 Turn them back on ])
+
+Regular battle, guessed right:
+│ **🔫 Regular Battle · Round #3**   (color #D2D7E0)
+│ ✅ **You guessed right!**
+│ 🤍 **Silver won with 47.8%** vs. 💙 Royal Blue 46.5%
+│ [Go to the result in the server](link to message 1234567890)
+│ To stop these messages, press the button below or use /turf unsubscribe in the server.
+│ [ 🔕 Stop these messages ]   (after pressing: footer "You won't get these messages anymore. To get them again, press the button below or use /turf subscribe in the server." and [ 🔔 Turn them back on ])
+
+
+
+14. /turf standings and /turf all-time (only the caller sees these replies)
+────────────────────────────────────────────────────────────────────────
+📊 **Weekly standings · Week 51**
+```
+  #  Player                     Pts  Wins  Streak
+* 1  Player1                     14     5  3🔥
+  2  Player2                     11     4
+  3  TheLongestUsernameEve...    11     3  2🔥
+  4  Player4                      9     5
+  5  Player5                      7     3
+  6  Player6                      6     3  4🔥
+  7  Player7                      4     2
+  8  Player8                      3     1  2🧊
+  9  Player9                      2     1
+```
+-# * leading the week · 🔥 = ranked streak of right guesses · 🧊 = ranked streak of wrong guesses
+
+🏛️ **All-time standings**
+```
+  #  Player                   Tr  Ranked             Regular
+  1  Player1                   3  21W-9L   70% 4🔥   6W-2L    75% 2🔥
+  2  Player2                   1  18W-12L  60% 3🧊   -
+  3  TheLongestUsernameEve...  0  4W-6L    40%       9W-3L    75% 12🔥
+  4  Player4                   0  -                  1W-0L   100%
+```
+-# Tr = weekly trophies · W-L = right-wrong guesses, with the win rate · 🔥 / 🧊 = current streak of right / wrong guesses
+
+

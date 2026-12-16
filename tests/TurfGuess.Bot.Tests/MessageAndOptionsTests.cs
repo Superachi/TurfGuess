@@ -33,13 +33,13 @@ public class MessageTextTests
     [Fact]
     public void Reveal_lists_every_voter_on_a_line_with_points_change_bet_and_streak()
     {
-        var standings = new List<StandingEntry> { new(1, 7, 2, Streak: 3), new(2, 4, 1, Streak: 1), new(5, 3, 1) };
+        var standings = new List<StandingEntry> { new(1, 7, 2, Streak: 3), new(2, 4, 1, Streak: 1), new(5, 3, 1), new(6, 0, 0, Streak: -2) };
         var text = MessageText.Reveal(Round(),
             Summary(2, 2, [Out(2, 2), Out(1, 4, bet: true)], [Out(6, 0), Out(5, -2, bet: true)], standings), maxListed: 50);
 
         // Most points first; 🏆 marks the week leader, and a streak of 1 is not shown.
         Assert.EndsWith("**Victory (🩷2)**\n🏆🎲<@1> · 7p [+4] · 3🔥\n<@2> · 4p [+2]\n\n" +
-                        "**Defeat (💚2)**\n🎲<@5> · 3p [−2]\n<@6> · 0p [±0]", text);
+                        "**Defeat (💚2)**\n🎲<@5> · 3p [−2]\n<@6> · 0p [±0] · 2🧊", text);
         Assert.DoesNotContain("standings", text);
     }
 
